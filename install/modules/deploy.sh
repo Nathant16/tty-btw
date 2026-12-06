@@ -45,7 +45,7 @@ check_environment() {
         if command -v "$cmd" >/dev/null 2>&1; then
             printf '[ OK ] %s\n' "$cmd"
         else
-            printf '[ WARN ] %s is still missing after package installation\n' "$cmd"
+            printf '[ WARN ] %s is not installed\n' "$cmd"
         fi
     done
 
