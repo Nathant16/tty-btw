@@ -46,4 +46,15 @@ grep -qx 'FONT=default' "$TTY_BTW_VCONSOLE.tty-btw.bak"
 NO_SYSTEM=1
 system_configure_console | grep -q 'skipping /etc'
 
+# Bundled tty-btw-16 font is copied into the consolefonts directory.
+CONSOLE_FONT="tty-btw-16"
+BUNDLED_FONT="$TMP/bundled.psf.gz"
+: > "$BUNDLED_FONT"
+rm -f "$TTY_BTW_VCONSOLE.tty-btw.bak"
+printf 'KEYMAP=us\n' > "$TTY_BTW_VCONSOLE"
+NO_SYSTEM=0
+system_configure_console >/dev/null
+grep -qx 'FONT=tty-btw-16' "$TTY_BTW_VCONSOLE"
+test -f "$TTY_BTW_CONSOLEFONTS_DIR/tty-btw-16.psf.gz"
+
 echo "system config: ok"

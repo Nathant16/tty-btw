@@ -24,7 +24,10 @@ jobs:
         run: |
           python3 -m py_compile \
             install/tui.py \
-            install/logo_pixel.py
+            install/logo_pixel.py \
+            tools/build-console-font.py
+      - name: console font coverage
+        run: python3 tests/console_font_test.py
       - name: greetd config render
         run: bash tests/login_config_test.sh
       - name: greetd enable/disable flow

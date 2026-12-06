@@ -5,8 +5,9 @@
 
 VCONSOLE_FILE="${TTY_BTW_VCONSOLE:-/etc/vconsole.conf}"
 VCONSOLE_BACKUP="${VCONSOLE_FILE}.tty-btw.bak"
-CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-ter-132n}"
+CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-tty-btw-16}"
 CONSOLEFONTS_DIR="${TTY_BTW_CONSOLEFONTS_DIR:-/usr/share/kbd/consolefonts}"
+BUNDLED_FONT="${TTY_BTW_BUNDLED_FONT:-${SOURCE_ROOT:-.}/assets/fonts/tty-btw-16.psf.gz}"
 
 system_sudo() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -71,13 +72,27 @@ system_configure_console() {
     fi
 
     local font_file="$CONSOLEFONTS_DIR/$CONSOLE_FONT.psf.gz"
+    local font_changed=0
+
+    if [ "$CONSOLE_FONT" = "tty-btw-16" ] && [ -f "$BUNDLED_FONT" ]; then
+        if ! cmp -s "$BUNDLED_FONT" "$font_file" 2>/dev/null; then
+            if ! system_sudo_ready; then
+                printf '[ FAILED ] sudo is required to install the console font\n' >&2
+                return 1
+            fi
+            system_sudo install -Dm644 "$BUNDLED_FONT" "$font_file"
+            printf '[ OK ] installed %s\n' "$font_file"
+            font_changed=1
+        fi
+    fi
+
     if [ ! -f "$font_file" ]; then
         printf '[ FAILED ] console font not found: %s\n' "$font_file" >&2
         printf '           install terminus-font or choose --console-font\n' >&2
         return 1
     fi
 
-    if [ -f "$VCONSOLE_FILE" ] && grep -qx "FONT=$CONSOLE_FONT" "$VCONSOLE_FILE"; then
+    if [ "$font_changed" -eq 0 ] && [ -f "$VCONSOLE_FILE" ] && grep -qx "FONT=$CONSOLE_FONT" "$VCONSOLE_FILE"; then
         printf '[ OK ] console font already configured: %s\n' "$CONSOLE_FONT"
         return 0
     fi
@@ -101,8 +116,11 @@ system_configure_console() {
     printf '[ OK ] console font %s -> %s\n' "$CONSOLE_FONT" "$VCONSOLE_FILE"
 
     if command -v setfont >/dev/null 2>&1; then
-        system_sudo setfont -C /dev/tty1 "$CONSOLE_FONT" 2>/dev/null || true
-        printf '[ OK ] applied console font to tty1\n'
+        if system_sudo setfont -C /dev/tty1 "$CONSOLE_FONT" 2>/dev/null; then
+            printf '[ OK ] applied console font to tty1\n'
+        else
+            printf '[ WARN ] could not apply %s to tty1; reboot will load it\n' "$CONSOLE_FONT"
+        fi
     fi
 }
 
@@ -115,6 +133,8 @@ system_plan_console() {
     printf '  /etc:     console font %s\n' "$CONSOLE_FONT"
     if [ -f "$font_file" ]; then
         printf '            font file present\n'
+    elif [ "$CONSOLE_FONT" = "tty-btw-16" ] && [ -f "$BUNDLED_FONT" ]; then
+        printf '            bundled font will be installed\n'
     else
         printf '            font file missing: %s\n' "$font_file"
     fi

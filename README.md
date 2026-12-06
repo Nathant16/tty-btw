@@ -62,8 +62,10 @@ d="$(mktemp -d)" && git clone --depth 1 https://github.com/Nathant16/tty-btw "$d
 
 - Ставит пакеты из `packages/base.txt` через `pacman`; при
   `--enable-login` добавляет `packages/greetd.txt`. Список можно править.
-- Настраивает `/etc/vconsole.conf`: шрифт консоли Terminus (`ter-132n`)
-  с бэкапом `vconsole.conf.tty-btw.bak`.
+- Устанавливает шрифт консоли `tty-btw-16` — PSF из Terminus и
+  JetBrainsMono Nerd Font: ASCII, кириллица, рамки, `λ`, `▸` и иконка Arch.
+- Настраивает `/etc/vconsole.conf` (`FONT=tty-btw-16`) с бэкапом
+  `vconsole.conf.tty-btw.bak`.
 - Если greetd уже был включён, `--update` заново применяет его конфиг,
   чтобы команда входа указывала на актуальный `current/bin/tty-btw`.
 - Проверяет окружение: что запуск не от root, есть ли `python3` и `tar`;
@@ -126,11 +128,12 @@ tty-btw
 Новые окна и панели tmux запускают fish. Промпт оформлен в две строки:
 
 ```text
-+-- >_ Nathant at ~/проект
-`->
+╭─ 󰣇  Nathant at ~/проект
+╰─▸
 ```
 
-Цвета — 16 ANSI, поэтому промпт работает и в консоли ядра.
+Цвета — 16 ANSI, шрифт — собранный `tty-btw-16`, поэтому промпт работает
+и в консоли ядра.
 
 ## Профили
 

@@ -61,7 +61,7 @@
 | `~/.config/tty-btw/settings.json` | единственный пользовательский файл настроек | ✅ |
 | `~/.local/state/tty-btw/version` | версия, коммит, снапшот и выбранные предпочтения | ✅ |
 | `~/.local/state/tty-btw/login.json` | предыдущий DM и команда greetd для отката | ✅ при `--enable-login` |
-| `/etc/vconsole.conf` | шрифт консоли `FONT=ter-132n` | ✅, бэкап `.tty-btw.bak` |
+| `/etc/vconsole.conf` | шрифт консоли `FONT=tty-btw-16` | ✅, бэкап `.tty-btw.bak` |
 | `/etc/greetd/config.toml` | конфиг greetd и команда входа | ✅ с `--enable-login` |
 | `~/.cache/tty-btw/source/` | управляемый git-клон, если установка была через one-liner | ✅ |
 | `~/.cache/tty-btw/install.log` | лог шагов TUI-установщика | ✅ |
@@ -238,7 +238,7 @@ bash install/install.sh --disable-login
 | `--dry-run` | показать план и ничего не менять |
 | `--no-packages` | не устанавливать пакеты |
 | `--no-system` | не менять `/etc` (тесты и CI) |
-| `--console-font FONT` | шрифт консоли, по умолчанию `ter-132n` |
+| `--console-font FONT` | шрифт консоли, по умолчанию `tty-btw-16` |
 | `--profile NAME` | `vt16`, `kmscon` или `truecolor` |
 | `--keyboard LAYOUT` | раскладка, например `us,ru` |
 | `--keyboard-toggle X` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` |
@@ -422,6 +422,7 @@ python3 install/tui.py --preview
 | `packages/greetd.txt` | пакеты greetd для `--enable-login` | ✅ |
 | `lib/theme_core.py` | палитра: пресеты, преобразования, квантование в 16 цветов | 🧩 |
 | `lib/apptheme.py` | рендер конфигов приложений по палитре | 🧩 |
+| `assets/fonts/tty-btw-16.psf.gz` | консольный PSF: Terminus + Nerd Font | ✅ |
 | `assets/themes/*.json` | пресеты палитр | 🧩 |
 | `assets/matugen/apps/` | шаблоны приложений для генерации цветов | 🧩 |
 | `install/` | установщик | ✅ |
@@ -463,11 +464,11 @@ popup'ы = плавающий слой.
 - задаёт `EDITOR`/`VISUAL`/`MANPAGER` и пути `TTY_BTW_*`;
 - подключает `zoxide`, если он установлен;
 - добавляет сокращения `btw`, `ll`, `la`, `tree`;
-- задаёт двухстрочный ASCII-промпт:
+- задаёт двухстрочный промпт со шрифтом `tty-btw-16`:
 
   ```text
-  +-- >_ user at cwd
-  `->
+  ╭─ 󰣇  user at cwd
+  ╰─▸
   ```
 
 - задаёт 16-цветную подсветку синтаксиса;

@@ -74,14 +74,15 @@ Roadmap:
 - Current state: `greetd` + `tuigreet` enabled on VT1; tty-btw `0.2.0`
   (`0.2.0-547ac2d`) with the minimal payload is installed; greetd launches
   `~/.local/share/tty-btw/current/bin/tty-btw`; `tmux` and `fish` are
-  installed; `/etc/vconsole.conf` sets `FONT=ter-132n` with
+  installed; `/etc/vconsole.conf` sets `FONT=tty-btw-16` with
   `vconsole.conf.tty-btw.bak`; `kmscon` is not installed.
 - The launcher was tested on the laptop with `TERM=linux` and
   `TERM=xterm-256color`; tmux starts, the config loads, and the prefix is
   `C-a`.
-- tmux uses fish as `default-shell`. The fish prompt is ASCII-only because
-  the kernel VT lacks box-drawing/Nerd Font glyphs:
-  `+-- >_ user at cwd` / `` `-> ``.
+- tmux uses fish as `default-shell`. The console font `tty-btw-16` is built
+  from Terminus + JetBrainsMono Nerd Font and contains the prompt glyphs,
+  Cyrillic, `╭`, `╰`, `λ`, `▸` and the Arch icon `U+F303`. The kernel VT
+  limit is 256 glyphs; keep the builder within that.
 
 Useful commands:
 
