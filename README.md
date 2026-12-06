@@ -44,6 +44,13 @@ bash install/install.sh --yes --no-tui
 rm -rf ~/.cache/tty-btw/source
 ```
 
+Если one-liner всё равно запускает старую версию (GitHub raw иногда
+кэширует скрипты), клонируйте репозиторий напрямую:
+
+```bash
+d="$(mktemp -d)" && git clone --depth 1 https://github.com/Nathant16/tty-btw "$d/tty-btw" && bash "$d/tty-btw/install/install.sh"; rm -rf "$d"
+```
+
 ## Что установщик делает сейчас
 
 - Проверяет окружение: что запуск не от root, есть ли `python3` и `tar`;
