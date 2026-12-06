@@ -32,7 +32,6 @@ export PATH="$TMP/bin:$PATH"
 export PACMAN_LOG="$TMP/pacman.log"
 export SOURCE_ROOT="$ROOT"
 export PACKAGES_DIR="$ROOT/packages"
-export ENABLE_LOGIN=1
 export NO_PACKAGES=0
 
 # shellcheck source=/dev/null
@@ -41,8 +40,7 @@ source "$ROOT/install/modules/packages.sh"
 packages_load
 test "${#PACKAGES_SELECTED[@]}" -gt 0
 printf '%s\n' "${PACKAGES_SELECTED[@]}" | grep -qx tmux
-printf '%s\n' "${PACKAGES_SELECTED[@]}" | grep -qx greetd
-printf '%s\n' "${PACKAGES_SELECTED[@]}" | grep -qx greetd-tuigreet
+printf '%s\n' "${PACKAGES_SELECTED[@]}" | grep -qx kmscon
 
 install_packages >/dev/null
 grep -q -- '-S --needed --noconfirm' "$PACMAN_LOG"

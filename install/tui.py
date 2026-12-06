@@ -94,8 +94,6 @@ KEYBOARD_LAYOUTS = ("us,ru", "us", "us,ua", "us,by", "us,kz", "us,de")
 DEFAULT_REQUIRED_PKGS = ()
 DEFAULT_ADDITIONAL_CATEGORIES = ()
 
-PROFILES = ("vt16", "kmscon", "truecolor")
-LOGIN_MANAGERS = ("none", "greetd")
 
 
 def strip_ansi(text):
@@ -818,11 +816,9 @@ class InstallerState:
     sddm_needs_weston: bool
     package_installed: dict
     prefix: str = ""
-    profile: str = "vt16"
-    login_manager: str = "none"
+    profile: str = "kmscon"
     no_packages: bool = False
     no_system: bool = False
-    console_font: str = "tty-btw-16"
     keyboard_layout: str = "us,ru"
     keyboard_toggle: str = "alt_shift"
     opt_fast_repos: bool = False
@@ -911,11 +907,9 @@ def build_preview_state(project_root, state_mode, auth_demo):
         sddm_pkgs=[],
         sddm_needs_weston=False,
         package_installed={},
-        profile="vt16",
-        login_manager="none",
+        profile="kmscon",
         no_packages=False,
         no_system=False,
-        console_font="tty-btw-16",
         keyboard_layout="us,ru",
         keyboard_toggle="alt_shift",
         opt_fast_repos=False,
@@ -960,11 +954,9 @@ def load_real_state(context_path):
         sddm_pkgs=list(d.get("sddm_pkgs", [])),
         sddm_needs_weston=bool(d.get("sddm_needs_weston", False)),
         package_installed=dict(d.get("package_installed", {})),
-        profile=str(d.get("profile", "vt16") or "vt16"),
-        login_manager=str(d.get("login_manager", "none") or "none"),
+        profile=str(d.get("profile", "kmscon") or "kmscon"),
         no_packages=bool(d.get("no_packages", False)),
         no_system=bool(d.get("no_system", False)),
-        console_font=str(d.get("console_font", "tty-btw-16") or "tty-btw-16"),
         keyboard_layout=str(d.get("keyboard_layout", "us,ru") or "us,ru"),
         keyboard_toggle=str(d.get("keyboard_toggle", "alt_shift") or "alt_shift"),
         opt_fast_repos=bool(d.get("opt_fast_repos", False)),
@@ -997,7 +989,7 @@ class PreviewSimulator:
                 ],
             }
 
-        profile = self.state.profile or "vt16"
+        profile = self.state.profile or "kmscon"
         return {
             "packages": [
                 (0.18, "[ INFO ] Resolving packages/base.txt...", 0.10, "resolve"),
@@ -1006,8 +998,8 @@ class PreviewSimulator:
                 (0.20, "[ OK ] Packages installed.", 1.0, ""),
             ],
             "system": [
-                (0.20, "[ INFO ] Configuring the console font...", 0.30, "font"),
-                (0.22, "[ INFO ] Reapplying system login configuration...", 0.70, "login"),
+                (0.20, "[ INFO ] Configuring kmscon and the login shell...", 0.30, "kmscon"),
+                (0.22, "[ INFO ] Enabling kmsconvt@tty1...", 0.70, "systemd"),
                 (0.20, "[ OK ] System configuration ready.", 1.0, ""),
             ],
             "prepare": [
@@ -1581,19 +1573,6 @@ class InstallerTUI:
             lines.append("")
 
         cfg_in = block_w - 2
-        profile_labels = {
-            "vt16": self.t("installer.ui.profile_vt16"),
-            "kmscon": self.t("installer.ui.profile_kmscon"),
-            "truecolor": self.t("installer.ui.profile_truecolor"),
-        }
-        login_labels = {
-            "none": self.t("installer.ui.login_none"),
-            "greetd": self.t("installer.ui.login_greetd"),
-        }
-        profile = self.state.profile if self.state.profile in profile_labels else "vt16"
-        login = self.state.login_manager if self.state.login_manager in login_labels else "none"
-        profile_meta = th.style(f"◂ {profile_labels[profile]} ▸", fg=th.c_accent_hi, bold=True)
-        login_meta = th.style(f"◂ {login_labels[login]} ▸", fg=th.c_accent_hi, bold=True)
         kb_meta = (
             th.style(self.state.keyboard_layout, fg=th.c_accent_hi, bold=True)
             + th.style(f" · {self.format_keyboard_toggle_label()}", fg=th.c_subtext)
@@ -1608,9 +1587,7 @@ class InstallerTUI:
         payload_meta = th.style(self.t("installer.ui.payload_installer_only"), fg=th.c_warn)
 
         config_rows = [
-            (self.t("installer.ui.profile_row"), profile_meta, self.t("installer.ui.action_toggle")),
             (self.t("installer.ui.menu_keyboard"), kb_meta, self.t("installer.ui.action_configure") + " ›"),
-            (self.t("installer.ui.login_row"), login_meta, self.t("installer.ui.action_toggle")),
             (self.t("installer.ui.packages_row"), pkg_meta, "—"),
             (self.t("installer.ui.payload_row"), payload_meta, "—"),
         ]
@@ -2420,12 +2397,7 @@ class InstallerTUI:
                 "kmscon": self.t("installer.ui.profile_kmscon"),
                 "truecolor": self.t("installer.ui.profile_truecolor"),
             }
-            login_labels = {
-                "none": self.t("installer.ui.login_none"),
-                "greetd": self.t("installer.ui.login_greetd"),
-            }
             profile = profile_labels.get(self.state.profile, self.state.profile)
-            login = login_labels.get(self.state.login_manager, self.state.login_manager)
             kb_s = f"{self.state.keyboard_layout} · {self.format_keyboard_toggle_label()}"
             packages_s = (
                 self.t("installer.ui.packages_skipped")
@@ -2436,7 +2408,6 @@ class InstallerTUI:
                 (self.t("installer.ui.complete_version"), f"v{self.state.target_version} ({self.state.target_commit})"),
                 (self.t("installer.ui.complete_profile"), profile),
                 (self.t("installer.ui.complete_keyboard"), kb_s),
-                (self.t("installer.ui.complete_login"), login),
                 (self.t("installer.ui.complete_packages"), packages_s),
                 (self.t("installer.ui.complete_duration"), format_duration(self.run_total_duration).strip()),
             ]
@@ -2646,10 +2617,8 @@ class InstallerTUI:
             "TTY_BTW_PROFILE": self.state.profile,
             "TTY_BTW_KEYBOARD_LAYOUT": self.state.keyboard_layout,
             "TTY_BTW_KEYBOARD_TOGGLE": self.state.keyboard_toggle,
-            "TTY_BTW_LOGIN_MANAGER": self.state.login_manager,
             "NO_PACKAGES": "1" if self.state.no_packages else "0",
             "NO_SYSTEM": "1" if self.state.no_system else "0",
-            "TTY_BTW_CONSOLE_FONT": self.state.console_font,
             "TTY_BTW_INSTALLER": "1",
         })
         return env
@@ -2965,30 +2934,20 @@ class InstallerTUI:
         self.complete_btn_idx = 0
         self.screen = "complete"
 
-    def cycle_profile(self, delta=1):
-        current = self.state.profile if self.state.profile in PROFILES else PROFILES[0]
-        idx = PROFILES.index(current)
-        self.state.profile = PROFILES[(idx + delta) % len(PROFILES)]
-
-    def toggle_login_manager(self):
-        self.state.login_manager = "none" if self.state.login_manager == "greetd" else "greetd"
-        if self.state.login_manager == "greetd":
-            self.set_toast(self.t("installer.ui.login_optin_hint"), kind="warn", duration=4.0)
-
     def open_keyboard(self):
         self.kb_cursor = 0
         self.kb_editing = False
         self.screen = "keyboard"
 
     def show_fixed_row_hint(self, row):
-        if row == 3:
+        if row == 1:
             self.set_toast(self.t("installer.ui.packages_hint"), kind="info", duration=3.0)
-        elif row == 4:
+        elif row == 2:
             self.set_toast(self.t("installer.ui.self_update_hint"), kind="info", duration=3.0)
 
     def handle_main_key(self, key):
         actions = self.main_actions()
-        last_cfg_idx = 4
+        last_cfg_idx = 2
         if key in ("CTRL_C", "ESC", "q", "Q"):
             self.state.action_result = "exit"
             return False
@@ -3003,16 +2962,13 @@ class InstallerTUI:
             return True
 
         if key == "1":
-            self.cycle_profile(1)
-            return True
-        if key == "2":
             self.open_keyboard()
             return True
-        if key == "3":
-            self.toggle_login_manager()
+        if key == "2":
+            self.show_fixed_row_hint(1)
             return True
-        if key == "4":
-            self.show_fixed_row_hint(3)
+        if key == "3":
+            self.show_fixed_row_hint(2)
             return True
         if key == "0":
             self.state.action_result = "exit"
@@ -3035,11 +2991,7 @@ class InstallerTUI:
                 self.main_focus_section = "actions"
                 self.main_action_idx = 0
             elif key in ("LEFT", "RIGHT", "h", "H", "l", "L"):
-                if self.main_config_idx == 0:
-                    self.cycle_profile(1 if key in ("RIGHT", "l", "L") else -1)
-                elif self.main_config_idx == 2:
-                    self.toggle_login_manager()
-                elif key in ("RIGHT", "l", "L"):
+                if key in ("RIGHT", "l", "L"):
                     self._activate_main_config()
             elif key in ("ENTER", "SPACE"):
                 self._activate_main_config()
@@ -3070,11 +3022,7 @@ class InstallerTUI:
 
     def _activate_main_config(self):
         if self.main_config_idx == 0:
-            self.cycle_profile(1)
-        elif self.main_config_idx == 1:
             self.open_keyboard()
-        elif self.main_config_idx == 2:
-            self.toggle_login_manager()
         else:
             self.show_fixed_row_hint(self.main_config_idx)
 

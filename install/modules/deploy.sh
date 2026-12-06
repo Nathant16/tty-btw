@@ -41,7 +41,7 @@ check_environment() {
     fi
 
     local cmd
-    for cmd in tmux fish git; do
+    for cmd in tmux fish git kmscon; do
         if command -v "$cmd" >/dev/null 2>&1; then
             printf '[ OK ] %s\n' "$cmd"
         else
@@ -180,10 +180,9 @@ deploy_files() {
     fi
 
     settings_apply_preferences
-    printf '[ OK ] profile=%s keyboard=%s login=%s\n' \
-        "${TTY_BTW_PROFILE:-vt16}" \
-        "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}" \
-        "${TTY_BTW_LOGIN_MANAGER:-none}"
+    printf '[ OK ] profile=%s keyboard=%s\n' \
+        "${TTY_BTW_PROFILE:-kmscon}" \
+        "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
 }
 
 installed_root() {
@@ -197,8 +196,7 @@ print_plan() {
     printf '  source:   %s\n' "$SOURCE_ROOT"
     printf '  prefix:   %s\n' "$PREFIX"
     printf '  version:  %s (%s)\n' "$(source_version "$SOURCE_ROOT")" "$(source_commit "$SOURCE_ROOT")"
-    printf '  profile:  %s\n' "${TTY_BTW_PROFILE:-vt16}"
+    printf '  profile:  %s\n' "${TTY_BTW_PROFILE:-kmscon}"
     printf '  keyboard: %s / %s\n' "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}" "${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
-    printf '  login:    %s\n' "${TTY_BTW_LOGIN_MANAGER:-none}"
-    printf '  payload:  installer scaffold only\n'
+    printf '  payload:  tty-btw payload\n'
 }

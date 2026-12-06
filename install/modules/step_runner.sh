@@ -31,8 +31,6 @@ source "$MODULES_DIR/packages.sh"
 source "$MODULES_DIR/system.sh"
 source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/uninstall.sh"
-source "$MODULES_DIR/ui.sh"
-source "$MODULES_DIR/login.sh"
 
 load_run_state() {
     if [ -f "$RUN_STATE" ]; then
@@ -62,9 +60,6 @@ case "$step" in
         ;;
     system)
         system_configure_console
-        if [ "${NO_SYSTEM:-0}" != "1" ] && [ -f "$STATE_DIR/login.json" ]; then
-            login_configure_greetd
-        fi
         ;;
     check)
         check_environment

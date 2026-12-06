@@ -13,9 +13,6 @@ packages_read_file() {
 
 packages_files() {
     printf '%s\n' "$PACKAGES_DIR/base.txt"
-    if [ "${ENABLE_LOGIN:-0}" = "1" ]; then
-        printf '%s\n' "$PACKAGES_DIR/greetd.txt"
-    fi
 }
 
 packages_selected() {

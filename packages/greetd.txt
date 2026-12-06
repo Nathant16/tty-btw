@@ -1,5 +1,0 @@
-# greetd login manager packages.
-# Installed only with --enable-login.
-
-greetd
-greetd-tuigreet

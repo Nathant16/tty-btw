@@ -5,10 +5,19 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/bin" "$TMP/etc" "$TMP/fonts"
-printf 'KEYMAP=us\nFONT=default\n' > "$TMP/etc/vconsole.conf"
-: > "$TMP/fonts/ter-132n.psf.gz"
+mkdir -p "$TMP/bin" "$TMP/etc/kmscon"
+: > "$TMP/kmsconvt@.service"
+printf 'font-name=Old Font\nfont-size=12\n' > "$TMP/etc/kmscon/kmscon.conf"
 
+printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/kmscon"
+cat > "$TMP/bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "$SYSTEMCTL_LOG"
+if [ "$1" = "is-enabled" ] && [ "$2" = "greetd.service" ]; then
+    exit 0
+fi
+exit 0
+EOF
 cat > "$TMP/bin/sudo" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1" = "-v" ]; then
@@ -20,41 +29,30 @@ if [ "$1" = "-n" ]; then
 fi
 exec "$@"
 EOF
-cat > "$TMP/bin/setfont" <<'EOF'
-#!/usr/bin/env bash
-echo "$*" >> "$SETFONT_LOG"
-exit 0
-EOF
-chmod +x "$TMP/bin/sudo" "$TMP/bin/setfont"
+chmod +x "$TMP/bin/"*
 export PATH="$TMP/bin:$PATH"
-export SETFONT_LOG="$TMP/setfont.log"
-export TTY_BTW_VCONSOLE="$TMP/etc/vconsole.conf"
-export TTY_BTW_CONSOLEFONTS_DIR="$TMP/fonts"
-export TTY_BTW_CONSOLE_FONT="ter-132n"
+export SYSTEMCTL_LOG="$TMP/systemctl.log"
+export TTY_BTW_KMS_DIR="$TMP/etc/kmscon"
+export TTY_BTW_KMS_SERVICE="$TMP/kmsconvt@.service"
+export TTY_BTW_KEYBOARD_LAYOUT="us,ru"
+export TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
+export TTY_BTW_SKIP_SHELL=1
 export NO_SYSTEM=0
 
 # shellcheck source=/dev/null
 source "$ROOT/install/modules/system.sh"
 
 system_configure_console >/dev/null
-grep -qx 'FONT=ter-132n' "$TTY_BTW_VCONSOLE"
-grep -qx 'KEYMAP=us' "$TTY_BTW_VCONSOLE"
-grep -q 'ter-132n' "$SETFONT_LOG"
-test -f "$TTY_BTW_VCONSOLE.tty-btw.bak"
-grep -qx 'FONT=default' "$TTY_BTW_VCONSOLE.tty-btw.bak"
+grep -q '^font-name=JetBrainsMono Nerd Font Mono$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -q '^font-size=16$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -q '^xkb-layout=us,ru$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -q '^xkb-options=grp:alt_shift_toggle$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -qx 'font-name=Old Font' "$TTY_BTW_KMS_DIR/kmscon.conf.tty-btw.bak"
+grep -q '^disable getty@tty1.service$' "$SYSTEMCTL_LOG"
+grep -q '^enable kmsconvt@tty1.service$' "$SYSTEMCTL_LOG"
+grep -q '^disable greetd.service$' "$SYSTEMCTL_LOG"
 
 NO_SYSTEM=1
 system_configure_console | grep -q 'skipping /etc'
 
-# Bundled tty-btw-16 font is copied into the consolefonts directory.
-CONSOLE_FONT="tty-btw-16"
-BUNDLED_FONT="$TMP/bundled.psf.gz"
-: > "$BUNDLED_FONT"
-rm -f "$TTY_BTW_VCONSOLE.tty-btw.bak"
-printf 'KEYMAP=us\n' > "$TTY_BTW_VCONSOLE"
-NO_SYSTEM=0
-system_configure_console >/dev/null
-grep -qx 'FONT=tty-btw-16' "$TTY_BTW_VCONSOLE"
-test -f "$TTY_BTW_CONSOLEFONTS_DIR/tty-btw-16.psf.gz"
-
-echo "system config: ok"
+echo "kmscon system config: ok"

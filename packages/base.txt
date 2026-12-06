@@ -2,6 +2,11 @@
 # Installed by the installer with pacman. Keep one package per line.
 # Comments and blank lines are ignored.
 
+# Console: kmscon replaces the kernel VT and uses a real Nerd Font.
+kmscon
+fontconfig
+ttf-jetbrains-mono-nerd
+
 # Core TTY stack
 tmux
 fish
@@ -20,8 +25,3 @@ zoxide
 eza
 bat
 chafa
-
-# Fonts for tmux/TUI and kmscon
-ttf-jetbrains-mono-nerd
-ttf-nerd-fonts-symbols
-terminus-font

@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 
-# System-level configuration owned by the installer. Every change is
-# idempotent and keeps a backup. --no-system skips this module for tests.
+# System configuration for tty-btw: kmscon replaces the kernel VT, fish is the
+# login shell, and tty-btw starts automatically inside kmscon.
+# Every change is idempotent and backed up. --no-system skips it for tests.
 
-VCONSOLE_FILE="${TTY_BTW_VCONSOLE:-/etc/vconsole.conf}"
-VCONSOLE_BACKUP="${VCONSOLE_FILE}.tty-btw.bak"
-CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-tty-btw-16}"
-CONSOLEFONTS_DIR="${TTY_BTW_CONSOLEFONTS_DIR:-/usr/share/kbd/consolefonts}"
-BUNDLED_FONT="${TTY_BTW_BUNDLED_FONT:-${SOURCE_ROOT:-.}/assets/fonts/tty-btw-16.psf.gz}"
+KMS_CONF_DIR="${TTY_BTW_KMS_DIR:-/etc/kmscon}"
+KMS_CONF="$KMS_CONF_DIR/kmscon.conf"
+KMS_BACKUP="$KMS_CONF.tty-btw.bak"
+KMS_FONT="${TTY_BTW_KMS_FONT:-JetBrainsMono Nerd Font Mono}"
+KMS_FONT_SIZE="${TTY_BTW_KMS_FONT_SIZE:-16}"
+KMS_LAYOUT="${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
+KMS_TOGGLE="${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
+KMS_SERVICE_FILE="${TTY_BTW_KMS_SERVICE:-/usr/lib/systemd/system/kmsconvt@.service}"
 
 system_sudo() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -30,39 +34,30 @@ system_sudo_ready() {
     system_sudo -v
 }
 
-system_vconsole_set() {
-    local key="$1"
-    local value="$2"
-    VCONSOLE_FILE="$VCONSOLE_FILE" VCONSOLE_KEY="$key" VCONSOLE_VALUE="$value" \
-        python3 - <<'PY'
-import os
-import re
+system_xkb_option() {
+    case "$KMS_TOGGLE" in
+        alt_shift) printf 'grp:alt_shift_toggle\n' ;;
+        ctrl_shift) printf 'grp:ctrl_shift_toggle\n' ;;
+        win_space) printf 'grp:win_space_toggle\n' ;;
+        caps_lock) printf 'grp:caps_toggle\n' ;;
+        *) printf 'grp:alt_shift_toggle\n' ;;
+    esac
+}
 
-path = os.environ["VCONSOLE_FILE"]
-key = os.environ["VCONSOLE_KEY"]
-value = os.environ["VCONSOLE_VALUE"]
-try:
-    with open(path, encoding="utf-8") as fh:
-        lines = fh.readlines()
-except OSError:
-    lines = []
-
-pattern = re.compile(r"^\s*" + re.escape(key) + r"=")
-found = False
-out = []
-for line in lines:
-    if pattern.match(line):
-        out.append(f"{key}={value}\n")
-        found = True
-    else:
-        out.append(line)
-if not found:
-    if out and not out[-1].endswith("\n"):
-        out[-1] += "\n"
-    out.append(f"{key}={value}\n")
-with open(path, "w", encoding="utf-8") as fh:
-    fh.writelines(out)
-PY
+system_write_kmscon_conf() {
+    local tmp="$1"
+    cat > "$tmp" <<EOF
+# Managed by tty-btw. Changes are safe to edit; the installer keeps a backup.
+font-engine=freetype
+font-name=$KMS_FONT
+font-size=$KMS_FONT_SIZE
+term=kmscon
+xkb-model=pc105
+xkb-layout=$KMS_LAYOUT
+xkb-options=$(system_xkb_option)
+mouse
+sb-size=10000
+EOF
 }
 
 system_configure_console() {
@@ -71,57 +66,54 @@ system_configure_console() {
         return 0
     fi
 
-    local font_file="$CONSOLEFONTS_DIR/$CONSOLE_FONT.psf.gz"
-    local font_changed=0
-
-    if [ "$CONSOLE_FONT" = "tty-btw-16" ] && [ -f "$BUNDLED_FONT" ]; then
-        if ! cmp -s "$BUNDLED_FONT" "$font_file" 2>/dev/null; then
-            if ! system_sudo_ready; then
-                printf '[ FAILED ] sudo is required to install the console font\n' >&2
-                return 1
-            fi
-            system_sudo install -Dm644 "$BUNDLED_FONT" "$font_file"
-            printf '[ OK ] installed %s\n' "$font_file"
-            font_changed=1
-        fi
-    fi
-
-    if [ ! -f "$font_file" ]; then
-        printf '[ FAILED ] console font not found: %s\n' "$font_file" >&2
-        printf '           install terminus-font or choose --console-font\n' >&2
+    if ! command -v kmscon >/dev/null 2>&1; then
+        printf '[ FAILED ] kmscon is not installed\n' >&2
         return 1
     fi
-
-    if [ "$font_changed" -eq 0 ] && [ -f "$VCONSOLE_FILE" ] && grep -qx "FONT=$CONSOLE_FONT" "$VCONSOLE_FILE"; then
-        printf '[ OK ] console font already configured: %s\n' "$CONSOLE_FONT"
-        return 0
+    if [ ! -f "$KMS_SERVICE_FILE" ]; then
+        printf '[ FAILED ] kmsconvt@.service is missing\n' >&2
+        return 1
     fi
-
     if ! system_sudo_ready; then
-        printf '[ FAILED ] sudo is required to configure the console font\n' >&2
+        printf '[ FAILED ] sudo is required to configure kmscon\n' >&2
         return 1
+    fi
+
+    mkdir -p "$KMS_CONF_DIR" 2>/dev/null || true
+    if [ -f "$KMS_CONF" ] && [ ! -f "$KMS_BACKUP" ]; then
+        system_sudo cp -a "$KMS_CONF" "$KMS_BACKUP"
+        printf '[ OK ] backed up %s\n' "$KMS_BACKUP"
     fi
 
     local tmp
     tmp="$(mktemp)"
-    cp -a "$VCONSOLE_FILE" "$tmp" 2>/dev/null || : > "$tmp"
-    if [ -f "$VCONSOLE_FILE" ] && [ ! -f "$VCONSOLE_BACKUP" ]; then
-        system_sudo cp -a "$VCONSOLE_FILE" "$VCONSOLE_BACKUP"
-        printf '[ OK ] backed up %s\n' "$VCONSOLE_BACKUP"
-    fi
-
-    VCONSOLE_FILE="$tmp" system_vconsole_set FONT "$CONSOLE_FONT"
-    system_sudo install -Dm644 "$tmp" "$VCONSOLE_FILE"
+    system_write_kmscon_conf "$tmp"
+    system_sudo install -Dm644 "$tmp" "$KMS_CONF"
     rm -f "$tmp"
-    printf '[ OK ] console font %s -> %s\n' "$CONSOLE_FONT" "$VCONSOLE_FILE"
+    printf '[ OK ] wrote %s\n' "$KMS_CONF"
 
-    if command -v setfont >/dev/null 2>&1; then
-        if system_sudo setfont -C /dev/tty1 "$CONSOLE_FONT" 2>/dev/null; then
-            printf '[ OK ] applied console font to tty1\n'
-        else
-            printf '[ WARN ] could not apply %s to tty1; reboot will load it\n' "$CONSOLE_FONT"
+    # fish is the login shell; kmscon starts it after /bin/login.
+    local fish_bin user_name current_shell
+    fish_bin="$(command -v fish || true)"
+    user_name="${USER_NAME:-$(id -un)}"
+    if [ -n "$fish_bin" ] && [ "${TTY_BTW_SKIP_SHELL:-0}" != "1" ]; then
+        current_shell="$(getent passwd "$user_name" | cut -d: -f7)"
+        if [ "$current_shell" != "$fish_bin" ]; then
+            system_sudo usermod -s "$fish_bin" "$user_name"
+            printf '[ OK ] login shell for %s -> %s\n' "$user_name" "$fish_bin"
         fi
     fi
+
+    # Leave our old greetd setup behind; kmscon owns the console now.
+    if systemctl is-enabled greetd.service >/dev/null 2>&1; then
+        system_sudo systemctl disable greetd.service
+        printf '[ OK ] disabled greetd.service\n'
+    fi
+
+    system_sudo systemctl daemon-reload
+    system_sudo systemctl disable getty@tty1.service 2>/dev/null || true
+    system_sudo systemctl enable kmsconvt@tty1.service
+    printf '[ OK ] kmsconvt@tty1 enabled; kmscon starts on the next boot\n'
 }
 
 system_plan_console() {
@@ -129,16 +121,11 @@ system_plan_console() {
         printf '  /etc:     skipped (--no-system)\n'
         return 0
     fi
-    local font_file="$CONSOLEFONTS_DIR/$CONSOLE_FONT.psf.gz"
-    printf '  /etc:     console font %s\n' "$CONSOLE_FONT"
-    if [ -f "$font_file" ]; then
-        printf '            font file present\n'
-    elif [ "$CONSOLE_FONT" = "tty-btw-16" ] && [ -f "$BUNDLED_FONT" ]; then
-        printf '            bundled font will be installed\n'
+    printf '  console:  kmscon  font=%s %spx  layout=%s\n' "$KMS_FONT" "$KMS_FONT_SIZE" "$KMS_LAYOUT"
+    if command -v kmscon >/dev/null 2>&1; then
+        printf '            kmscon installed\n'
     else
-        printf '            font file missing: %s\n' "$font_file"
+        printf '            kmscon is missing\n'
     fi
-    if [ -f "$VCONSOLE_FILE" ]; then
-        printf '            vconsole: %s\n' "$VCONSOLE_FILE"
-    fi
+    printf '            shell: %s\n' "$(getent passwd "${USER_NAME:-$(id -un)}" | cut -d: -f7 2>/dev/null)"
 }

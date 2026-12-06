@@ -1,550 +1,211 @@
 # Конфигурация tty-btw
 
-Документ описывает две вещи:
+Документ описывает текущую kmscon-архитектуру, пути, настройки и жизненный
+цикл установки.
 
-1. **Что уже работает** — установщик, его пути, настройки и жизненный цикл.
-2. **Каким будет райз** — контракт конфигов, которые появятся в следующих
-   коммитах и которые установщик уже умеет раскладывать.
+## 1. Архитектура
 
-Легенда:
+```
+kmscon (tty1, Nerd Font)
+  -> /bin/login
+  -> fish (login shell)
+  -> tty-btw
+  -> tmux (сессии, окна, панели, popup'ы)
+```
 
-- ✅ — реализовано и проверено;
-- 🧩 — зарезервировано или запланировано, файлов/поведения пока нет.
+- `kmscon` — userspace-консоль на DRM/KMS; заменяет kernel VT и getty на
+  tty1, умеет TTF/Nerd Font, XKB-раскладки, мышь и scrollback.
+- `fish` — логин-шелл. При `TERM=kmscon` конфиг автоматически запускает
+  `tty-btw`.
+- `tmux` — композитор: сессии = рабочие пространства, окна = приложения,
+  панели = тайлинг, popup'ы = плавающий слой.
+- Никакого Wayland, X11 и QML.
 
----
+## 2. Пути
 
-## 1. Идея райза
-
-`tty-btw` — это рабочий стол, собранный из терминала:
-
-| Роль обычного DE | В tty-btw |
+| Путь | Что значит |
 | --- | --- |
-| Композитор | `tmux` |
-| Рабочие пространства | tmux-сессии |
-| Окна приложений | tmux-окна |
-| Тайлинг | tmux-панели |
-| Плавающие окна | tmux `display-popup` |
-| Бар | tmux status line |
-| Лаунчер | popup с `fzf` |
-| Уведомления | popup/status line |
-| Оформление | палитра и шаблоны приложений |
+| `~/.local/share/tty-btw/current` | активный снапшот |
+| `~/.local/share/tty-btw/previous` | предыдущий снапшот |
+| `~/.local/share/tty-btw/versions/<id>/` | версия + payload |
+| `~/.config/tty-btw/settings.json` | пользовательские настройки |
+| `~/.local/state/tty-btw/version` | версия, коммит, снапшот |
+| `~/.cache/tty-btw/` | кэш, лог установщика |
+| `~/.local/bin/tty-btw` | ссылка на launcher |
+| `/etc/kmscon/kmscon.conf` | конфиг kmscon |
+| `/etc/kmscon/kmscon.conf.tty-btw.bak` | бэкап старого конфига |
 
-Никакого Wayland, X11 и QML. Всё работает в Linux VT, `kmscon` или в
-обычном терминале/SSH.
+Установщик пишет в XDG-каталоги и в `/etc/kmscon`; других системных файлов
+по умолчанию не трогает. `--no-system` пропускает системные изменения.
 
----
-
-## 2. Что установщик ставит и куда
-
-### 2.1. Дерево установки
-
-```
-~/.local/share/tty-btw/
-├── current -> versions/<id>      # активная версия
-├── previous -> versions/<id>     # предыдущая, появляется после переключения
-└── versions/
-    └── <id>/                     # снапшот всего репозитория
-        ├── .tty-btw.json         # метаданные снапшота
-        ├── install/              # установщик
-        ├── version.txt
-        └── ...                   # будущие config/, bin/, lib/, assets/
-```
-
-`<id>` — это `<version>-<commit>`; если рабочее дерево грязное, добавляется
-`-dirty`. Пример: `0.1.0-77cfea1`.
-
-### 2.2. Пользовательские пути
-
-| Путь | Что значит | Статус |
-| --- | --- | --- |
-| `~/.local/share/tty-btw/` | версии и симлинки `current`/`previous` | ✅ |
-| `~/.config/tty-btw/settings.json` | единственный пользовательский файл настроек | ✅ |
-| `~/.local/state/tty-btw/version` | версия, коммит, снапшот и выбранные предпочтения | ✅ |
-| `~/.local/state/tty-btw/login.json` | предыдущий DM и команда greetd для отката | ✅ при `--enable-login` |
-| `/etc/vconsole.conf` | шрифт консоли `FONT=tty-btw-16` | ✅, бэкап `.tty-btw.bak` |
-| `/etc/greetd/config.toml` | конфиг greetd и команда входа | ✅ с `--enable-login` |
-| `~/.cache/tty-btw/source/` | управляемый git-клон, если установка была через one-liner | ✅ |
-| `~/.cache/tty-btw/install.log` | лог шагов TUI-установщика | ✅ |
-| `~/.cache/tty-btw/run.env` | служебная передача состояния между шагами TUI | ✅ |
-| `~/.local/bin/tty-btw`, `~/.local/bin/btw-*` | ссылки на команды из снапшота | ✅ `tty-btw`, `btw-*` — позже |
-
-Установщик пишет в XDG-каталоги пользователя, а также владеет
-`/etc/vconsole.conf` (шрифт консоли) и, только с `--enable-login`,
-`/etc/greetd/config.toml` и `greetd.service`. Все изменения идемпотентны,
-делаются с бэкапом и повторяются при `--update`. `--no-system` пропускает
-изменения `/etc` для тестов.
-
-### 2.3. Что лежит в снапшоте
-
-Снапшот — это копия репозитория без `.git`, `__pycache__`, `*.pyc` и
-`.DS_Store`. Внутри есть `.tty-btw.json`:
+## 3. `settings.json`
 
 ```json
 {
-  "id": "0.1.0-77cfea1",
-  "version": "0.1.0",
-  "commit": "77cfea1",
-  "source": "/путь/к/исходникам",
-  "installed_at": 1780000000
+  "profile": "kmscon",
+  "theme": {"activePreset": ""},
+  "keyboard": {"layout": "us,ru", "toggle": "alt_shift"}
 }
 ```
 
-Эти поля используются при откате, чтобы вернуть правильные версию и коммит.
-
----
-
-## 3. `settings.json` — что означает каждая настройка
-
-Файл создаётся один раз. При обновлении установщик **не перезаписывает**
-его целиком, а только добавляет недостающие ключи. Пользовательские
-значения сохраняются.
-
-Сейчас файл выглядит так:
-
-```json
-{
-  "profile": "vt16",
-  "theme": {
-    "activePreset": ""
-  },
-  "keyboard": {
-    "layout": "us,ru",
-    "toggle": "alt_shift"
-  },
-  "login": {
-    "manager": "none"
-  }
-}
-```
-
-| Ключ | Тип | По умолчанию | Допустимые значения | Что значит | Статус |
-| --- | --- | --- | --- | --- | --- |
-| `profile` | string | `vt16` | `vt16`, `kmscon`, `truecolor` | целевой профиль вывода: консоль ядра, kmscon или truecolor-терминал | ✅ сохраняется, 🧩 используется палитрой |
-| `theme.activePreset` | string | `""` | имя пресета, например `Mocha`, `Nord`; пусто — не выбран | активная палитра райза | 🧩 зарезервировано |
-| `keyboard.layout` | string | `us,ru` | например `us`, `us,ru`, `us,ua`, `us,by`, `us,kz`, `us,de`; можно передать своё | основная раскладка и дополнительные | ✅ сохраняется, 🧩 используется конфигами |
-| `keyboard.toggle` | string | `alt_shift` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` | чем переключать раскладку | ✅ сохраняется, 🧩 используется конфигами |
-| `login.manager` | string | `none` | `none`, `greetd` | способ входа в TTY | ✅ сохраняется; `greetd` включается флагом `--enable-login` |
-
-Важно: `profile`, `theme`, `keyboard` и `login` пока являются
-**предпочтениями**, а не готовым поведением. Установщик их запоминает,
-чтобы будущие конфиги райза прочитали их и применили.
-
----
-
-## 4. Профили
-
-### `vt16` — консоль ядра
-
-- Работает в обычном Linux VT (`Ctrl+Alt+F2` и т.п.).
-- Только 16 ANSI-цветов; truecolor и Nerd Font не гарантируются.
-- Палитра райза будет квантоваться в 16 цветов.
-- Максимальная совместимость: rescue-режим, сервер, старая машина.
-- Шрифт консоли настраивается отдельно и только по желанию пользователя.
-
-### `kmscon` — userspace-консоль
-
-- `kmscon` даёт truecolor, Nerd Font, XKB-раскладки и мышь.
-- Это всё ещё TTY: ни Wayland, ни X11 не запускаются.
-- Потребует пакет `kmscon`; установщик его **не ставит**.
-- Профиль для красивого TTY на нормальном железе.
-
-### `truecolor` — текущий терминал или SSH
-
-- Для обычного терминала с поддержкой 24-битного цвета.
-- Консоль ядра и `kmscon` не меняются.
-- Полезно, если райз запускается поверх уже настроенного терминала.
-
-Выбор профиля сейчас ни на что не влияет, кроме записи в `settings.json`.
-
----
-
-## 5. Клавиатура
-
-`keyboard.layout` — строка с раскладками. В TUI доступны пресеты:
-
-`us,ru`, `us`, `us,ua`, `us,by`, `us,kz`, `us,de`.
-
-Через CLI можно передать любое значение:
-
-```bash
-bash install/install.sh --yes --no-tui --keyboard us,ru
-```
-
-`keyboard.toggle` — способ переключения:
-
-| Значение | Что значит |
-| --- | --- |
-| `alt_shift` | Alt+Shift / Shift+Alt |
-| `ctrl_shift` | Ctrl+Shift / Shift+Ctrl |
-| `win_space` | Super+Space / Win+Space |
-| `caps_lock` | Caps Lock |
-
-Будущие конфиги смогут использовать эти значения для tmux/fish/kmscon.
-Установщик меняет только `FONT` в `/etc/vconsole.conf`; `KEYMAP` и
-раскладка пока остаются предпочтением в `settings.json`.
-
----
-
-## 6. Режим логина
-
-| Значение | Что значит | Статус |
+| Ключ | Значения | Что значит |
 | --- | --- | --- |
-| `none` | обычный вход в TTY, без дополнительного менеджера | ✅ по умолчанию |
-| `greetd` | вход через `greetd` + `tuigreet` | ✅ настройка по флагу |
+| `profile` | `kmscon`, `vt16`, `truecolor` | целевой профиль палитры; сейчас консоль всегда kmscon |
+| `theme.activePreset` | имя пресета или `""` | будущая активная палитра |
+| `keyboard.layout` | `us,ru`, `us`, ... | XKB-раскладка kmscon |
+| `keyboard.toggle` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` | переключатель раскладки |
 
-Есть два разных действия:
+Файл создаётся один раз и при обновлении только дополняется.
 
-- `--login greetd` — только сохранить предпочтение в `settings.json`.
-- `--enable-login` — поставить `greetd` и `greetd-tuigreet` из
-  `packages/greetd.txt`, записать `/etc/greetd/config.toml`, включить
-  `greetd.service` в автозагрузку и отключить текущий менеджер входа.
+## 4. kmscon
 
-Если передан `--no-packages`, пакеты greetd не ставятся, и
-`--enable-login` завершится с ошибкой: бинарники должны уже быть в
-системе.
+`/etc/kmscon/kmscon.conf` генерируется установщиком:
 
-Если включён SDDM/GDM/LightDM/ly, нужно добавить
-`--replace-display-manager`: без этого установщик откажется отключать
-чужой менеджер входа. Текущая сессия не останавливается; изменения
-вступят в силу после перезагрузки.
-
-Команда входа по умолчанию — `~/.local/share/tty-btw/current/bin/tty-btw`.
-Пока launcher не существует, можно передать свою команду:
-
-```bash
-bash install/install.sh --enable-login --login-command 'bash -l'
+```ini
+font-engine=freetype
+font-name=JetBrainsMono Nerd Font Mono
+font-size=16
+term=kmscon
+xkb-model=pc105
+xkb-layout=us,ru
+xkb-options=grp:alt_shift_toggle
+mouse
+sb-size=10000
 ```
 
-Откат:
+Установщик:
 
-```bash
-bash install/install.sh --disable-login
-```
+- ставит `kmscon`, `fontconfig` и `ttf-jetbrains-mono-nerd`;
+- сохраняет старый конфиг в `kmscon.conf.tty-btw.bak`;
+- отключает `getty@tty1` и включает `kmsconvt@tty1`;
+- если был включён старый `greetd`, отключает его;
+- меняет логин-шелл пользователя на `fish`.
 
-Он выключает `greetd` из автозагрузки, возвращает предыдущий менеджер
-входа и восстанавливает старый `config.toml` из бэкапа. Автологин без
-пароля не включается; для него позже появится отдельная опция
-`[initial_session]`.
+`kmsconvt@tty1` имеет fallback на getty, если kmscon не стартует.
 
----
+## 5. Fish
 
-## 7. Флаги установщика
+`config/fish/conf.d/tty-btw.fish`:
 
-| Флаг | Что делает |
-| --- | --- |
-| `--yes`, `-y` | не спрашивать подтверждение |
-| `--no-tui` | никогда не запускать TUI |
-| `--tui` | запустить TUI даже при наличии других флагов |
-| `--dry-run` | показать план и ничего не менять |
-| `--no-packages` | не устанавливать пакеты |
-| `--no-system` | не менять `/etc` (тесты и CI) |
-| `--console-font FONT` | шрифт консоли, по умолчанию `tty-btw-16` |
-| `--profile NAME` | `vt16`, `kmscon` или `truecolor` |
-| `--keyboard LAYOUT` | раскладка, например `us,ru` |
-| `--keyboard-toggle X` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` |
-| `--login MODE` | `none` или `greetd` (только предпочтение) |
-| `--enable-login` | настроить и включить greetd в автозагрузку (opt-in) |
-| `--disable-login` | выключить greetd и вернуть предыдущий менеджер входа |
-| `--replace-display-manager` | разрешить `--enable-login` отключить текущий DM |
-| `--login-command CMD` | команда, которую запускать после входа |
-| `--prefix PATH` | другое дерево установки |
-| `--update` | обновить управляемый клон и переустановить |
-| `--reinstall` | переустановить из текущего исходника |
-| `--rollback` | переключиться на `previous` |
-| `--uninstall` | удалить tty-btw, сохранив бэкап настроек |
-| `--doctor` | проверить установку и окружение |
-| `-h`, `--help` | справка |
+- добавляет `~/.local/bin` в `PATH`;
+- задаёт `EDITOR`/`VISUAL`/`MANPAGER`;
+- подключает `zoxide`;
+- задаёт сокращения `btw`, `ll`, `la`, `tree`;
+- задаёт двухстрочный промпт:
+  ```text
+  ╭─ 󰣇  user at cwd
+  ╰─▸
+  ```
+- при `TERM=kmscon` и отсутствии `TMUX` запускает `tty-btw`;
+- отключает автозапуск при `TTY_BTW_NO_AUTOSTART=1`.
 
-Особенности:
+SSH и обычные терминалы остаются интерактивным fish без автозапуска райза.
 
-- `--update` делает `git fetch` только для управляемого клона в
-  `~/.cache/tty-btw/source`. Если установщик запущен из локального
-  репозитория, используется локальное дерево как есть.
-- `--dry-run` не создаёт дерево установки и не пишет `settings.json`. Если
-  установщик запущен one-liner'ом, он всё равно может скачать управляемый
-  клон в кэш, чтобы показать план.
-- Без `--yes` в неинтерактивном режиме установка запрещена.
+## 6. tmux
 
----
+`config/tmux/tty-btw.conf`:
 
-## 8. Как проходит установка
-
-Шаги TUI и скриптового режима одинаковы:
-
-1. **`prepare`** — создать `PREFIX`, `versions`, `config`, `state`, `cache`,
-   `~/.local/bin`.
-2. **`packages`** — прочитать `packages/base.txt` (и `packages/greetd.txt`
-   при `--enable-login`), найти отсутствующие пакеты через `pacman -T` и
-   установить их через `sudo pacman -S --needed`. При `--no-packages` шаг
-   пропускается.
-3. **`system`** — записать шрифт консоли в `/etc/vconsole.conf` с бэкапом
-   и применить его к tty1. Если greetd уже настроен, повторно применить его
-   конфиг. При `--no-system` шаг пропускается.
-4. **`check`** — проверить, что пользователь не root; предупредить, если ОС
-   не Arch; проверить `python3` и `tar` (обязательные), `tmux`, `fish`,
-   `git` (предупреждения).
-5. **`snapshot`** — скопировать исходники в
-   `versions/<version>-<commit>[-dirty]`, записать `.tty-btw.json`.
-6. **`deploy`** — переключить `current`/`previous`, создать ссылки на
-   `bin/*`, создать/дополнить `settings.json`, разложить tmux/fish-конфиги,
-   если они есть, применить выбранные предпочтения.
-7. **`finalize`** — записать `~/.local/state/tty-btw/version`; если greetd
-   уже включён, повторно применить его конфиг.
-
-Обновление переиспользует существующий снапшот, если версия и коммит
-совпадают. `previous` появляется только когда `current` реально меняется
-на другой снапшот.
-
----
-
-## 9. Состояние версии
-
-`~/.local/state/tty-btw/version` — shell-подобный файл:
-
-```bash
-TTY_BTW_VERSION="0.1.0"
-TTY_BTW_COMMIT="77cfea1"
-TTY_BTW_SNAPSHOT="0.1.0-77cfea1"
-TTY_BTW_PROFILE="vt16"
-TTY_BTW_KEYBOARD_LAYOUT="us,ru"
-TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
-TTY_BTW_LOGIN_MANAGER="none"
-TTY_BTW_INSTALLED_AT="2026-12-06T14:00:00Z"
-```
-
-| Переменная | Что значит |
-| --- | --- |
-| `TTY_BTW_VERSION` | версия из `version.txt` |
-| `TTY_BTW_COMMIT` | короткий git-коммит |
-| `TTY_BTW_SNAPSHOT` | id активного снапшота |
-| `TTY_BTW_PROFILE` | выбранный профиль |
-| `TTY_BTW_KEYBOARD_*` | раскладка и переключатель |
-| `TTY_BTW_LOGIN_MANAGER` | выбранный режим логина |
-| `TTY_BTW_INSTALLED_AT` | время установки в UTC |
-
-При `--enable-login` рядом появляется `login.json`:
-
-```json
-{
-  "manager": "greetd",
-  "previous_manager": "sddm",
-  "previous_enabled": true,
-  "command": "/home/user/.local/share/tty-btw/current/bin/tty-btw",
-  "configured_at": 1780000000
-}
-```
-
-Он нужен, чтобы `--disable-login` вернул прежний менеджер входа.
-
----
-
-## 10. Обновление, откат и удаление
-
-### Обновление
-
-```bash
-bash install/install.sh --update --yes --no-tui
-```
-
-Создаёт новый снапшот (или переиспользует старый), переключает `current`,
-обновляет ссылки и конфиги. `settings.json` сохраняется.
-
-### Откат
-
-```bash
-bash install/install.sh --rollback
-```
-
-Меняет местами `current` и `previous`, заново раскладывает файлы и
-восстанавливает версию/коммит из `.tty-btw.json`.
-
-### Удаление
-
-```bash
-bash install/install.sh --uninstall --yes
-```
-
-- Удаляет ссылки на команды, дерево установки, state и cache.
-- Копирует `~/.config/tty-btw` в
-  `~/.config/tty-btw.backup-YYYYmmdd-HHMMSS`.
-- Не удаляет пакеты и не трогает `/etc` или менеджер входа. Если был включён greetd,
-  установщик откажется удалять файлы: сначала выполните
-  `--disable-login`, иначе потеряется информация для восстановления DM.
-
-### Проверка
-
-```bash
-bash install/install.sh --doctor
-```
-
-Проверяет наличие установленного дерева, `version`, `settings.json`,
-`tmux` и `fish`.
-
----
-
-## 11. TUI-установщик
-
-- Запускается без аргументов на терминале.
-- Экраны: главный, клавиатура, подтверждение удаления, прогресс,
-  завершение.
-- Главные строки: профиль, клавиатура, TTY-логин, системные пакеты
-  (ставит установщик или `--no-packages`), содержимое.
-- **Пакеты** ставит установщик; **содержимое** пока означает каркас
-  установщика и минимальный payload.
-- Язык интерфейса: русский или английский, по системной локали. Строки
-  лежат в `install/lang/en.json` и `install/lang/ru.json`.
-- Preview без изменений в системе:
-
-```bash
-python3 install/tui.py --preview
-```
-
----
-
-## 12. Конфигурация райза
-
-Минимальный payload уже существует. Палитра, статус-бар и помощники
-пока в плане; установщик раскладывает их по мере появления.
-
-### 12.1. Структура репозитория
-
-| Путь | Роль | Статус |
-| --- | --- | --- |
-| `bin/tty-btw` | главный запускатор: стартует или подключается к tmux-сессии | ✅ |
-| `bin/btw-theme` | выбор, применение и откат палитры | 🧩 |
-| `bin/btw-status` | модули статус-строки | 🧩 |
-| `bin/btw-menu` | контроль-центр и лаунчер | 🧩 |
-| `bin/btw-*` | остальные помощники (заметки, музыка, погода и т.д.) | 🧩 |
-| `config/tmux/tty-btw.conf` | конфиг tmux: опции, бинды, статус, popup'ы | ✅ |
-| `config/fish/conf.d/tty-btw.fish` | окружение fish, PATH, функции, цвета | ✅ |
-| `config/settings.example.json` | пример пользовательских настроек | ✅ |
-| `packages/base.txt` | базовые пакеты, которые ставит установщик | ✅ |
-| `packages/greetd.txt` | пакеты greetd для `--enable-login` | ✅ |
-| `lib/theme_core.py` | палитра: пресеты, преобразования, квантование в 16 цветов | 🧩 |
-| `lib/apptheme.py` | рендер конфигов приложений по палитре | 🧩 |
-| `assets/fonts/tty-btw-16.psf.gz` | консольный PSF: Terminus + Nerd Font | ✅ |
-| `assets/themes/*.json` | пресеты палитр | 🧩 |
-| `assets/matugen/apps/` | шаблоны приложений для генерации цветов | 🧩 |
-| `install/` | установщик | ✅ |
-| `docs/` | документация | ✅ |
-
-### 12.2. tmux как композитор
-
-Текущее поведение `config/tmux/tty-btw.conf`:
-
-- префикс `C-a`, `base-index 1`, `renumber-windows on`;
-- мышь, `focus-events`, history 50000, `escape-time 10`;
-- fish как `default-shell` для новых окон и панелей;
-- 16-цветная ANSI-палитра, безопасная для консоли ядра;
-- статус-строка: сессия, индикатор prefix, дата и время;
-- popup-слой для scratch-shell и списка клавиш;
-- единый стиль границ, сообщений и режимов.
-
-Текущие бинды:
+- prefix `C-a`;
+- `base-index 1`, `renumber-windows on`;
+- fish как `default-shell`;
+- mouse, focus-events, history 50000;
+- 16-цветная ANSI-палитра;
+- статус-строка: сессия, prefix, дата и время;
+- popup scratch-shell и список клавиш;
+- splits и навигация по панелям.
 
 | Клавиши | Действие |
 | --- | --- |
 | `C-a Space` | scratch-shell в popup |
 | `C-a ?` | список клавиш |
-| `C-a r` | перечитать конфиг tmux |
-| `C-a \|` / `C-a -` | разделить панель по горизонтали / вертикали |
+| `C-a r` | перечитать конфиг |
+| `C-a \|` / `C-a -` | split |
 | `C-a h j k l` | переключение панелей |
 
-Лаунчер, меню, темы, файловый менеджер и остальные бинды будут
-добавлены вместе с соответствующими `bin/btw-*`.
+## 7. Установщик
 
-Сессии = рабочие пространства, окна = приложения, панели = тайлинг,
-popup'ы = плавающий слой.
+Флаги:
 
-### 12.3. fish
+| Флаг | Что делает |
+| --- | --- |
+| `--yes`, `-y` | без подтверждений |
+| `--no-tui` | без TUI |
+| `--tui` | форсировать TUI |
+| `--dry-run` | план без изменений |
+| `--no-packages` | не ставить пакеты |
+| `--no-system` | не менять `/etc` и systemd |
+| `--profile NAME` | профиль палитры |
+| `--keyboard LAYOUT` | раскладка |
+| `--keyboard-toggle X` | переключатель |
+| `--prefix PATH` | дерево установки |
+| `--update` | обновить managed-клон и переустановить |
+| `--reinstall` | переустановить |
+| `--rollback` | откатить `current`/`previous` |
+| `--uninstall` | удалить, сохранив бэкап настроек |
+| `--doctor` | проверка |
+| `-h`, `--help` | справка |
 
-`config/fish/conf.d/tty-btw.fish` уже:
+Шаги:
 
-- добавляет `~/.local/bin` в `PATH`;
-- задаёт `EDITOR`/`VISUAL`/`MANPAGER` и пути `TTY_BTW_*`;
-- подключает `zoxide`, если он установлен;
-- добавляет сокращения `btw`, `ll`, `la`, `tree`;
-- задаёт двухстрочный промпт со шрифтом `tty-btw-16`:
+1. `prepare` — каталоги.
+2. `packages` — `packages/base.txt` через `pacman -T` и `pacman -S --needed`.
+3. `system` — `/etc/kmscon/kmscon.conf`, fish login shell, `kmsconvt@tty1`,
+   отключение getty/greetd.
+4. `check` — python3/tar/tmux/fish/git.
+5. `snapshot` — копия репозитория в `versions/<id>`.
+6. `deploy` — `current`/`previous`, `bin/*`, tmux/fish-конфиги, settings.
+7. `finalize` — `~/.local/state/tty-btw/version`.
 
-  ```text
-  ╭─ 󰣇  user at cwd
-  ╰─▸
-  ```
+## 8. Версии и обновление
 
-- задаёт 16-цветную подсветку синтаксиса;
-- отключает стандартное приветствие fish.
+Снапшот: `<version>-<commit>[-dirty]`, метаданные в `.tty-btw.json`.
+`current` и `previous` — симлинки.
 
-Цвета палитры подключатся вместе с темой.
-
-### 12.4. Палитра и темы
-
-Планируемая цепочка:
-
+```bash
+bash install/install.sh --update --yes --no-tui
+bash install/install.sh --rollback
+bash install/install.sh --uninstall --yes
 ```
-btw-theme set <preset>
-  -> lib/theme_core.py
-  -> состояния палитры
-  -> lib/apptheme.py
-  -> конфиги приложений с маркерами
+
+`--uninstall` не удаляет пакеты и не отключает kmscon; системные изменения
+остаются, потому что kmscon — часть системы. Для возврата к getty:
+
+```bash
+sudo systemctl disable kmsconvt@tty1
+sudo systemctl enable getty@tty1
 ```
 
-- Маркеры вида `>>> tty-btw theme >>>` позволяют безопасно откатывать
-  применённые цвета.
-- Для `vt16` палитра квантуется в 16 ANSI-цветов.
-- Для `kmscon`/`truecolor` используется 24-битный цвет.
-- `theme.activePreset` в `settings.json` хранит выбранный пресет.
+## 9. Пакеты
 
-### 12.5. Приложения
+`packages/base.txt`:
 
-Установщик ставит TUI-набор из `packages/base.txt`: `tmux`, `fish`,
-`fzf`, `yazi`, `neovim`, `btop`, `bat`, `starship`, `zoxide`, `eza`,
-`chafa` и шрифты. Список можно править в репозитории.
+- `kmscon`, `fontconfig`, `ttf-jetbrains-mono-nerd`;
+- `tmux`, `fish`, `git`, `python`, `curl`;
+- `fzf`, `fastfetch`, `btop`, `yazi`, `neovim`, `starship`, `zoxide`,
+  `eza`, `bat`, `chafa`.
 
-### 12.6. Пакеты
+Только `pacman`, без AUR, без полного `pacman -Syu`. `--no-packages`
+пропускает шаг.
 
-Пакеты ставит установщик, но только из явных списков:
+## 10. Репозиторий
 
-- `packages/base.txt` — базовая TTY-среда и TUI-приложения;
-- `packages/greetd.txt` — `greetd` и `greetd-tuigreet`, только с
-  `--enable-login`.
+| Путь | Роль |
+| --- | --- |
+| `bin/tty-btw` | launcher tmux-сессии |
+| `config/tmux/tty-btw.conf` | конфиг tmux |
+| `config/fish/conf.d/tty-btw.fish` | fish, промпт, автозапуск |
+| `config/settings.example.json` | пример настроек |
+| `packages/base.txt` | пакеты |
+| `install/` | установщик |
+| `docs/` | документация |
 
-Правила:
+Палитра, статус-бар и `bin/btw-*` пока в плане.
 
-- используется только `pacman`, без AUR и сторонних репозиториев;
-- полный `pacman -Syu` не выполняется, ставятся только отсутствующие
-  пакеты из списков;
-- `--no-packages` полностью пропускает шаг;
-- установщик не удаляет пакеты при uninstall;
-- `/etc/vconsole.conf` настраивается отдельным системным шагом с бэкапом;
-- `--no-system` пропускает системные изменения для тестов.
+## 11. Дорожная карта
 
-### 12.7. Логин
-
-`greetd` + `tuigreet` — отдельный opt-in. Установщик ставит их из
-`packages/greetd.txt`, умеет записать `/etc/greetd/config.toml`, включить
-`greetd.service` и запомнить предыдущий DM для отката. Автологин без
-пароля — отдельная будущая опция `[initial_session]`.
-
----
-
-## 13. Границы проекта
-
-- Нет Wayland, X11 и QML.
-- Нет GUI-приложений и обоев.
-- Установщик ставит только пакеты из `packages/*.txt` и не выполняет
-  полный апгрейд системы.
-- Нет фоновых демонов в текущем каркасе.
-- Райз должен оставаться работоспособным в чистой консоли.
-
----
-
-## 14. Дорожная карта
-
-1. ✅ Установщик: версии, настройки, TUI, обновление/откат/удаление.
-2. ✅ Минимальный payload: `tty-btw`, tmux-конфиг, fish-конфиг.
-3. ✅ Пакетные списки и установка пакетов установщиком.
-4. ✅ Опциональный `greetd`: пакеты, конфиг, включение и проверка reboot.
-5. 🧩 Палитра и темы: пресеты, 16-цветный режим, шаблоны приложений.
-6. 🧩 Статус-строка и контроль-центр.
-7. 🧩 Профили `vt16`/`kmscon`/`truecolor` в реальном применении.
-8. 🧩 `kmscon` как опциональный пакет и профиль.
+1. ✅ Установщик, версии, обновление/откат.
+2. ✅ kmscon, fish login shell, автозапуск райза.
+3. ✅ Минимальный payload: launcher, tmux, fish, промпт.
+4. 🧩 Палитра и темы.
+5. 🧩 Статус-бар и контроль-центр.
+6. 🧩 Профили палитры `kmscon`/`vt16`/`truecolor`.

@@ -18,10 +18,9 @@ import sys
 
 path = sys.argv[1]
 defaults = {
-    "profile": "vt16",
+    "profile": "kmscon",
     "theme": {"activePreset": ""},
     "keyboard": {"layout": "us,ru", "toggle": "alt_shift"},
-    "login": {"manager": "none"},
 }
 
 data = {}
@@ -110,5 +109,4 @@ settings_apply_preferences() {
     settings_set "profile" "${TTY_BTW_PROFILE:-vt16}"
     settings_set "keyboard.layout" "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
     settings_set "keyboard.toggle" "${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
-    settings_set "login.manager" "${TTY_BTW_LOGIN_MANAGER:-none}"
 }

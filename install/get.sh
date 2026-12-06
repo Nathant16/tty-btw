@@ -15,8 +15,16 @@ main() {
     trap 'rm -rf "$dir"' EXIT
 
     if ! command -v git >/dev/null 2>&1; then
-        printf 'git is required to fetch tty-btw\n' >&2
-        exit 1
+        if command -v pacman >/dev/null 2>&1; then
+            printf 'installing git for the bootstrap\n' >&2
+            sudo pacman -S --needed --noconfirm git || {
+                printf 'could not install git\n' >&2
+                exit 1
+            }
+        else
+            printf 'git is required to fetch tty-btw\n' >&2
+            exit 1
+        fi
     fi
 
     printf 'fetching https://github.com/%s (%s)\n' "$slug" "$branch" >&2

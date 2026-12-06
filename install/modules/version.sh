@@ -60,7 +60,6 @@ write_version_state() {
     local profile="${4:-${TTY_BTW_PROFILE:-vt16}}"
     local keyboard_layout="${5:-${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}}"
     local keyboard_toggle="${6:-${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}}"
-    local login_manager="${7:-${TTY_BTW_LOGIN_MANAGER:-none}}"
 
     mkdir -p "$STATE_DIR"
     local tmp="${STATE_DIR}/version.tmp.$$"
@@ -71,7 +70,6 @@ TTY_BTW_SNAPSHOT="$snapshot"
 TTY_BTW_PROFILE="$profile"
 TTY_BTW_KEYBOARD_LAYOUT="$keyboard_layout"
 TTY_BTW_KEYBOARD_TOGGLE="$keyboard_toggle"
-TTY_BTW_LOGIN_MANAGER="$login_manager"
 TTY_BTW_INSTALLED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 EOF
     mv -f "$tmp" "$STATE_DIR/version"

@@ -7,8 +7,8 @@ set -euo pipefail
 #   bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)"
 #
 # The installer is Arch-first. It installs packages from packages/*.txt,
-# builds a versioned tree under ~/.local/share/tty-btw, deploys user configs
-# and leaves the login manager alone unless --enable-login is passed.
+# configures kmscon as the system console, builds a versioned tree and
+# deploys the tty-btw payload.
 
 SELF_DIR=""
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
@@ -46,12 +46,6 @@ ARG_COUNT=$#
 PROFILE_ARG=""
 KEYBOARD_LAYOUT_ARG=""
 KEYBOARD_TOGGLE_ARG=""
-LOGIN_MANAGER_ARG=""
-LOGIN_COMMAND_ARG=""
-CONSOLE_FONT_ARG=""
-ENABLE_LOGIN=0
-DISABLE_LOGIN=0
-REPLACE_DM=0
 
 usage() {
     cat <<'USAGE'
@@ -64,16 +58,9 @@ tty-btw installer
   --dry-run             print the plan and change nothing
   --no-packages         do not install packages
   --no-system           do not change /etc (testing)
-  --console-font FONT   console font (default: tty-btw-16)
-  --profile NAME        vt16 | kmscon | truecolor (default: vt16)
+  --profile NAME        kmscon | vt16 | truecolor (default: kmscon)
   --keyboard LAYOUT     console layout, e.g. us,ru
   --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
-  --login MODE          none | greetd (preference only)
-  --enable-login        configure and enable greetd at boot (opt-in)
-  --disable-login       disable greetd and restore the previous manager
-  --replace-display-manager
-                        allow --enable-login to disable the current manager
-  --login-command CMD   command to start after login (default: tty-btw)
   --prefix PATH         install tree (default: ~/.local/share/tty-btw)
   --update              refresh the managed checkout and reinstall
   --reinstall           reinstall the current source
@@ -94,15 +81,9 @@ while [ "$#" -gt 0 ]; do
         --dry-run) DRY_RUN=1; NO_TUI=1; shift ;;
         --no-packages) NO_PACKAGES=1; shift ;;
         --no-system) NO_SYSTEM=1; shift ;;
-        --console-font) CONSOLE_FONT_ARG="${2:?--console-font needs a value}"; shift 2 ;;
         --profile) PROFILE_ARG="${2:?--profile needs a value}"; shift 2 ;;
         --keyboard) KEYBOARD_LAYOUT_ARG="${2:?--keyboard needs a value}"; shift 2 ;;
         --keyboard-toggle) KEYBOARD_TOGGLE_ARG="${2:?--keyboard-toggle needs a value}"; shift 2 ;;
-        --login) LOGIN_MANAGER_ARG="${2:?--login needs a value}"; shift 2 ;;
-        --enable-login) ENABLE_LOGIN=1; NO_TUI=1; LOGIN_MANAGER_ARG="greetd"; shift ;;
-        --disable-login) DISABLE_LOGIN=1; NO_TUI=1; ACTION="disable-login"; shift ;;
-        --replace-display-manager) REPLACE_DM=1; shift ;;
-        --login-command) LOGIN_COMMAND_ARG="${2:?--login-command needs a value}"; shift 2 ;;
         --prefix) PREFIX="${2:?--prefix needs a value}"; VERSIONS="$PREFIX/versions"; shift 2 ;;
         --update) ACTION="update"; shift ;;
         --reinstall) ACTION="reinstall"; shift ;;
@@ -114,11 +95,13 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
+if [ "$(id -u)" -eq 0 ]; then
+    printf 'run the installer as your user, not as root\n' >&2
+    exit 1
+fi
+
 export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
 export NO_PACKAGES NO_SYSTEM
-export TTY_BTW_CONSOLE_FONT="${CONSOLE_FONT_ARG:-tty-btw-16}"
-export TTY_BTW_LOGIN_COMMAND="$LOGIN_COMMAND_ARG"
-export TTY_BTW_REPLACE_DM="$REPLACE_DM"
 
 # ---------------------------------------------------------------------------
 # source discovery
@@ -185,10 +168,8 @@ source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/uninstall.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/ui.sh"
-# shellcheck source=/dev/null
-source "$MODULES_DIR/login.sh"
 
-for module in os_release.sh state.sh version.sh config.sh packages.sh system.sh deploy.sh uninstall.sh ui.sh login.sh step_runner.sh; do
+for module in os_release.sh state.sh version.sh config.sh packages.sh system.sh deploy.sh uninstall.sh ui.sh step_runner.sh; do
     if [ ! -f "$MODULES_DIR/$module" ]; then
         printf 'installer source is incomplete: missing %s\n' "$module" >&2
         printf 'remove %s and rerun the installer\n' "$CACHE_DIR/source" >&2
@@ -215,14 +196,10 @@ if [ "$ACTION" != "uninstall" ] && [ "$ACTION" != "doctor" ] && [ "$DRY_RUN" -eq
     settings_init
 fi
 
-TTY_BTW_PROFILE="${PROFILE_ARG:-$(settings_get profile vt16)}"
+TTY_BTW_PROFILE="${PROFILE_ARG:-$(settings_get profile kmscon)}"
 TTY_BTW_KEYBOARD_LAYOUT="${KEYBOARD_LAYOUT_ARG:-$(settings_get keyboard.layout us,ru)}"
 TTY_BTW_KEYBOARD_TOGGLE="${KEYBOARD_TOGGLE_ARG:-$(settings_get keyboard.toggle alt_shift)}"
-TTY_BTW_LOGIN_MANAGER="${LOGIN_MANAGER_ARG:-$(settings_get login.manager none)}"
-if [ "$ENABLE_LOGIN" -eq 1 ]; then
-    TTY_BTW_LOGIN_MANAGER="greetd"
-fi
-export TTY_BTW_PROFILE TTY_BTW_KEYBOARD_LAYOUT TTY_BTW_KEYBOARD_TOGGLE TTY_BTW_LOGIN_MANAGER
+export TTY_BTW_PROFILE TTY_BTW_KEYBOARD_LAYOUT TTY_BTW_KEYBOARD_TOGGLE
 
 TARGET_VERSION="$(source_version "$SOURCE_ROOT")"
 TARGET_COMMIT="$(source_commit "$SOURCE_ROOT")"
@@ -235,9 +212,6 @@ TUI_HANDLED=false
 # actions
 
 if [ "$ACTION" = "uninstall" ]; then
-    if [ -f "$STATE_DIR/login.json" ]; then
-        die "greetd is configured; run --disable-login before uninstalling"
-    fi
     if [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
         printf 'Remove tty-btw from %s? Settings are backed up. [y/N] ' "$PREFIX"
         answer=""
@@ -274,11 +248,6 @@ if [ "$ACTION" = "doctor" ]; then
     exit 0
 fi
 
-if [ "$DISABLE_LOGIN" -eq 1 ]; then
-    login_disable_greetd
-    exit 0
-fi
-
 if [ "$FORCE_TUI" -eq 1 ] && [ "$NO_TUI" -eq 0 ]; then
     run_installer_ui
 elif [ "$ARG_COUNT" -eq 0 ] && [ "$NO_TUI" -eq 0 ]; then
@@ -295,9 +264,6 @@ if [ "$DRY_RUN" -eq 1 ]; then
     print_plan
     packages_plan
     system_plan_console
-    if [ "$ENABLE_LOGIN" -eq 1 ]; then
-        login_plan
-    fi
     exit 0
 fi
 
@@ -318,7 +284,4 @@ create_snapshot
 activate_snapshot
 deploy_files "$ROOT"
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
-if [ "$NO_SYSTEM" -eq 0 ] && { [ "$ENABLE_LOGIN" -eq 1 ] || [ -f "$STATE_DIR/login.json" ]; }; then
-    login_configure_greetd
-fi
 draw_completion_screen

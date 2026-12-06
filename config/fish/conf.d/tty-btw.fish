@@ -77,9 +77,19 @@ if status is-interactive
         set -l c_reset (set_color normal)
         set -l shown_cwd (string replace -r "^$HOME" "~" "$PWD")
 
-        # tty-btw-16 contains these glyphs (Terminus + Nerd Font).
+        # kmscon renders these Nerd Font glyphs.
         echo ""
         echo -s $c_frame "╭─" $c_icon "  " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
         echo -n -s $c_frame "╰─" $c_arrow "▸ " $c_reset
+    end
+end
+
+# kmscon is the console; after login, start the rice automatically.
+# SSH and normal terminals keep the interactive shell.
+if status is-interactive
+    if test "$TERM" = "kmscon"; and not set -q TMUX; and not set -q TTY_BTW_NO_AUTOSTART
+        if type -q tty-btw; and type -q tmux
+            exec tty-btw
+        end
     end
 end

@@ -70,11 +70,9 @@ run_installer_ui() {
     CTX_GPU_INFO="$GPU_INFO" \
     CTX_KEYBOARD_LAYOUT="${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}" \
     CTX_KEYBOARD_TOGGLE="${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}" \
-    CTX_PROFILE="${TTY_BTW_PROFILE:-vt16}" \
-    CTX_LOGIN_MANAGER="${TTY_BTW_LOGIN_MANAGER:-none}" \
+    CTX_PROFILE="${TTY_BTW_PROFILE:-kmscon}" \
     CTX_NO_PACKAGES="${NO_PACKAGES:-0}" \
     CTX_NO_SYSTEM="${NO_SYSTEM:-0}" \
-    CTX_CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-tty-btw-16}" \
     I18N_DIR="$INSTALL_DIR/lang" \
     python3 -c '
 import json, os
@@ -95,10 +93,8 @@ payload = {
     "keyboard_layout": os.environ["CTX_KEYBOARD_LAYOUT"],
     "keyboard_toggle": os.environ["CTX_KEYBOARD_TOGGLE"],
     "profile": os.environ["CTX_PROFILE"],
-    "login_manager": os.environ["CTX_LOGIN_MANAGER"],
     "no_packages": os.environ["CTX_NO_PACKAGES"] == "1",
     "no_system": os.environ["CTX_NO_SYSTEM"] == "1",
-    "console_font": os.environ["CTX_CONSOLE_FONT"],
 }
 with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
     json.dump(payload, fh)
@@ -143,15 +139,19 @@ doctor_report() {
         warn "settings are missing (run the installer)"
     fi
     local cmd
-    for cmd in tmux fish; do
+    for cmd in tmux fish kmscon; do
         if command -v "$cmd" >/dev/null 2>&1; then
             ok "$cmd is available"
         else
-            warn "$cmd is missing (run the installer or install it manually)"
+            warn "$cmd is missing (run the installer)"
         fi
     done
-    if declare -f login_status >/dev/null; then
-        login_status
+    if command -v systemctl >/dev/null 2>&1; then
+        if systemctl is-enabled kmsconvt@tty1.service >/dev/null 2>&1; then
+            ok "kmsconvt@tty1 is enabled"
+        else
+            warn "kmsconvt@tty1 is not enabled"
+        fi
     fi
     return 0
 }
@@ -170,9 +170,11 @@ draw_completion_screen() {
         printf '  Packages: installed from packages/base.txt\n'
     fi
     printf '\n'
-    printf '  The installer scaffold is installed. The TTY rice payload comes next.\n'
-    if [ "${ENABLE_LOGIN:-0}" = "1" ]; then
-        printf '  greetd:   enabled at boot (not started now)\n'
+    printf '  tty-btw is installed.\n'
+    if [ "${NO_SYSTEM:-0}" = "1" ]; then
+        printf '  kmscon was not configured (--no-system).\n'
+    else
+        printf '  kmscon is enabled for the next boot; reboot to enter the rice.\n'
     fi
     printf '\n'
 }
