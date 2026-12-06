@@ -4,7 +4,8 @@
 
 It combines:
 
-- Terminus 4.49 glyphs for ASCII and box drawing (SIL OFL);
+- Terminus 4.49 glyphs for ASCII and box drawing (SIL OFL, see
+  `OFL-Terminus.txt`);
 - JetBrainsMono Nerd Font glyphs for Cyrillic, Greek, `λ`, `▸` and the
   Arch icon `U+F303` (SIL OFL, see `OFL-JetBrainsMono.txt`).
 
