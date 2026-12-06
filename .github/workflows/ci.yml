@@ -12,9 +12,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install test tools
+        run: sudo apt-get update && sudo apt-get install -y fish tmux
       - name: Shell syntax
         run: |
           bash -n install.sh
+          bash -n bin/tty-btw
+          bash -n tests/*.sh
           find install -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: Python syntax
         run: |
@@ -29,6 +33,12 @@ jobs:
         run: bash tests/packages_test.sh
       - name: installer packages + greetd flow
         run: bash tests/install_enable_login_test.sh
+      - name: launcher
+        run: bash tests/launcher_test.sh
+      - name: fish config
+        run: bash tests/fish_config_test.sh
+      - name: tmux config
+        run: bash tests/tmux_config_test.sh
       - name: Installer smoke test
         env:
           HOME: ${{ runner.temp }}/btw-home
@@ -42,5 +52,8 @@ jobs:
           test -f "$HOME/.local/state/tty-btw/version"
           test -f "$HOME/.config/tty-btw/settings.json"
           test -L "$HOME/.local/share/tty-btw/current"
+          test -L "$HOME/.local/bin/tty-btw"
+          test -f "$HOME/.config/tty-btw/tmux.conf"
+          test -f "$HOME/.config/fish/conf.d/tty-btw.fish"
           bash install/install.sh --uninstall --yes
           test ! -e "$HOME/.local/share/tty-btw"

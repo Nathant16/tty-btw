@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+resolve_self() {
+    local src="${BASH_SOURCE[0]}" dir
+    while [ -L "$src" ]; do
+        dir="$(cd -P -- "$(dirname -- "$src")" && pwd -P)"
+        src="$(readlink -- "$src")"
+        case "$src" in
+            /*) ;;
+            *) src="$dir/$src" ;;
+        esac
+    done
+    cd -P -- "$(dirname -- "$src")" && pwd -P
+}
+
+BIN_DIR="$(resolve_self)"
+ROOT="$(dirname -- "$BIN_DIR")"
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/tty-btw"
+SESSION="${TTY_BTW_SESSION:-main}"
+TMUX_CONF="$CONFIG_DIR/tmux.conf"
+[ -f "$TMUX_CONF" ] || TMUX_CONF="$ROOT/config/tmux/tty-btw.conf"
+
+export TTY_BTW_ROOT="$ROOT"
+export TTY_BTW_TMUX_CONF="$TMUX_CONF"
+export TTY_BTW_STATE_DIR="$STATE_DIR"
+case ":$PATH:" in
+    *":$ROOT/bin:"*) ;;
+    *) export PATH="$ROOT/bin:$HOME/.local/bin:$PATH" ;;
+esac
+
+usage() {
+    cat <<'EOF'
+tty-btw — TTY-first rice
+
+  tty-btw                 start or attach the main tmux session
+  tty-btw version         print the installed version
+  tty-btw doctor          check tmux, configs and shell
+  tty-btw help            this help
+
+Inside tmux the prefix is C-a:
+  C-a Space   scratch shell popup
+  C-a ?       key list
+  C-a r       reload the tty-btw tmux config
+  C-a | / -   split horizontally / vertically
+  C-a h j k l move between panes
+EOF
+}
+
+version() {
+    if [ -f "$ROOT/version.txt" ]; then
+        cat "$ROOT/version.txt"
+    else
+        printf 'unknown\n'
+    fi
+}
+
+doctor() {
+    local failed=0
+    printf 'tty-btw doctor\n'
+    printf '  root:   %s\n' "$ROOT"
+    printf '  config: %s\n' "$CONFIG_DIR"
+    printf '  tmux:   %s\n' "$(command -v tmux || true)"
+    printf '  shell:  %s\n' "${SHELL:-unknown}"
+    printf '  term:   %s\n' "${TERM:-unknown}"
+
+    if command -v tmux >/dev/null 2>&1; then
+        printf '  ok: tmux is installed\n'
+    else
+        printf '  !!: tmux is missing (install packages/base.txt)\n'
+        failed=1
+    fi
+    if [ -f "$TMUX_CONF" ]; then
+        printf '  ok: tmux config found\n'
+    else
+        printf '  !!: tmux config is missing: %s\n' "$TMUX_CONF"
+        failed=1
+    fi
+    if command -v fish >/dev/null 2>&1; then
+        printf '  ok: fish is installed\n'
+    else
+        printf '  !!: fish is missing (install packages/base.txt)\n'
+        failed=1
+    fi
+    return "$failed"
+}
+
+start() {
+    command -v tmux >/dev/null 2>&1 || {
+        printf 'tty-btw: tmux is not installed\n' >&2
+        printf 'install it from packages/base.txt or with: sudo pacman -S tmux\n' >&2
+        exit 1
+    }
+
+    if [ -n "${TMUX:-}" ]; then
+        if tmux has-session -t "$SESSION" 2>/dev/null; then
+            exec tmux switch-client -t "$SESSION"
+        fi
+        exec tmux new-session -d -s "$SESSION" \; switch-client -t "$SESSION"
+    fi
+
+    exec tmux -f "$TMUX_CONF" new-session -A -s "$SESSION"
+}
+
+case "${1:-}" in
+    ""|start|attach) start ;;
+    version|--version|-V) version ;;
+    doctor) doctor ;;
+    help|--help|-h) usage ;;
+    tmux)
+        shift
+        exec tmux -f "$TMUX_CONF" "$@"
+        ;;
+    *)
+        exec tmux -f "$TMUX_CONF" "$@"
+        ;;
+esac

@@ -1,0 +1,13 @@
+{
+  "profile": "vt16",
+  "theme": {
+    "activePreset": ""
+  },
+  "keyboard": {
+    "layout": "us,ru",
+    "toggle": "alt_shift"
+  },
+  "login": {
+    "manager": "none"
+  }
+}
