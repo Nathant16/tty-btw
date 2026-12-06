@@ -21,6 +21,8 @@ jobs:
           python3 -m py_compile \
             install/tui.py \
             install/logo_pixel.py
+      - name: greetd config render
+        run: bash tests/login_config_test.sh
       - name: Installer smoke test
         env:
           HOME: ${{ runner.temp }}/btw-home

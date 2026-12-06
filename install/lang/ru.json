@@ -189,7 +189,7 @@
       "keyboard_subtitle": "Выберите раскладки (XKB) и клавиши переключения",
       "keyboard_title": "Раскладка и переключение клавиатуры",
       "keyboard_toggle_section": "Комбинация переключения",
-      "login_greetd": "greetd · позже",
+      "login_greetd": "greetd · по флагу",
       "login_hint": "Сохраняется как настройка; систему не меняет",
       "login_none": "Только TTY",
       "login_row": "TTY-логин",

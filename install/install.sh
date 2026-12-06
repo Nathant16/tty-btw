@@ -45,6 +45,10 @@ PROFILE_ARG=""
 KEYBOARD_LAYOUT_ARG=""
 KEYBOARD_TOGGLE_ARG=""
 LOGIN_MANAGER_ARG=""
+LOGIN_COMMAND_ARG=""
+ENABLE_LOGIN=0
+DISABLE_LOGIN=0
+REPLACE_DM=0
 
 usage() {
     cat <<'USAGE'
@@ -58,7 +62,12 @@ tty-btw installer
   --profile NAME        vt16 | kmscon | truecolor (default: vt16)
   --keyboard LAYOUT     console layout, e.g. us,ru
   --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
-  --login MODE          none | greetd (stored only; no system change)
+  --login MODE          none | greetd (preference only)
+  --enable-login        configure and enable greetd at boot (opt-in)
+  --disable-login       disable greetd and restore the previous manager
+  --replace-display-manager
+                        allow --enable-login to disable the current manager
+  --login-command CMD   command to start after login (default: tty-btw)
   --prefix PATH         install tree (default: ~/.local/share/tty-btw)
   --update              refresh the managed checkout and reinstall
   --reinstall           reinstall the current source
@@ -81,6 +90,10 @@ while [ "$#" -gt 0 ]; do
         --keyboard) KEYBOARD_LAYOUT_ARG="${2:?--keyboard needs a value}"; shift 2 ;;
         --keyboard-toggle) KEYBOARD_TOGGLE_ARG="${2:?--keyboard-toggle needs a value}"; shift 2 ;;
         --login) LOGIN_MANAGER_ARG="${2:?--login needs a value}"; shift 2 ;;
+        --enable-login) ENABLE_LOGIN=1; NO_TUI=1; LOGIN_MANAGER_ARG="greetd"; shift ;;
+        --disable-login) DISABLE_LOGIN=1; NO_TUI=1; ACTION="disable-login"; shift ;;
+        --replace-display-manager) REPLACE_DM=1; shift ;;
+        --login-command) LOGIN_COMMAND_ARG="${2:?--login-command needs a value}"; shift 2 ;;
         --prefix) PREFIX="${2:?--prefix needs a value}"; VERSIONS="$PREFIX/versions"; shift 2 ;;
         --update) ACTION="update"; shift ;;
         --reinstall) ACTION="reinstall"; shift ;;
@@ -93,6 +106,8 @@ while [ "$#" -gt 0 ]; do
 done
 
 export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
+export TTY_BTW_LOGIN_COMMAND="$LOGIN_COMMAND_ARG"
+export TTY_BTW_REPLACE_DM="$REPLACE_DM"
 
 # ---------------------------------------------------------------------------
 # source discovery
@@ -148,6 +163,8 @@ source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/uninstall.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/ui.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/login.sh"
 
 if [ "$ACTION" = "update" ]; then
     refresh_source
@@ -176,6 +193,9 @@ TTY_BTW_PROFILE="${PROFILE_ARG:-$(settings_get profile vt16)}"
 TTY_BTW_KEYBOARD_LAYOUT="${KEYBOARD_LAYOUT_ARG:-$(settings_get keyboard.layout us,ru)}"
 TTY_BTW_KEYBOARD_TOGGLE="${KEYBOARD_TOGGLE_ARG:-$(settings_get keyboard.toggle alt_shift)}"
 TTY_BTW_LOGIN_MANAGER="${LOGIN_MANAGER_ARG:-$(settings_get login.manager none)}"
+if [ "$ENABLE_LOGIN" -eq 1 ]; then
+    TTY_BTW_LOGIN_MANAGER="greetd"
+fi
 export TTY_BTW_PROFILE TTY_BTW_KEYBOARD_LAYOUT TTY_BTW_KEYBOARD_TOGGLE TTY_BTW_LOGIN_MANAGER
 
 TARGET_VERSION="$(source_version "$SOURCE_ROOT")"
@@ -225,6 +245,11 @@ if [ "$ACTION" = "doctor" ]; then
     exit 0
 fi
 
+if [ "$DISABLE_LOGIN" -eq 1 ]; then
+    login_disable_greetd
+    exit 0
+fi
+
 if [ "$FORCE_TUI" -eq 1 ] && [ "$NO_TUI" -eq 0 ]; then
     run_installer_ui
 elif [ "$ARG_COUNT" -eq 0 ] && [ "$NO_TUI" -eq 0 ]; then
@@ -239,6 +264,9 @@ fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
     print_plan
+    if [ "$ENABLE_LOGIN" -eq 1 ]; then
+        login_plan
+    fi
     exit 0
 fi
 
@@ -255,4 +283,7 @@ create_snapshot
 activate_snapshot
 deploy_files "$ROOT"
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
+if [ "$ENABLE_LOGIN" -eq 1 ]; then
+    login_configure_greetd
+fi
 draw_completion_screen

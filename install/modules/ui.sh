@@ -144,6 +144,9 @@ doctor_report() {
             warn "$cmd is missing (the installer does not install packages)"
         fi
     done
+    if declare -f login_status >/dev/null; then
+        login_status
+    fi
     return 0
 }
 
@@ -158,5 +161,8 @@ draw_completion_screen() {
     printf '  Packages: none (the installer does not touch packages)\n'
     printf '\n'
     printf '  The installer scaffold is installed. The TTY rice payload comes next.\n'
+    if [ "${ENABLE_LOGIN:-0}" = "1" ]; then
+        printf '  greetd:   enabled at boot (not started now)\n'
+    fi
     printf '\n'
 }

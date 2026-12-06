@@ -189,7 +189,7 @@
       "keyboard_subtitle": "Select keyboard layouts (XKB) and switch shortcut",
       "keyboard_title": "Keyboard layout & switch shortcut",
       "keyboard_toggle_section": "Switch shortcut",
-      "login_greetd": "greetd · planned",
+      "login_greetd": "greetd · opt-in",
       "login_hint": "Saved as a preference; no system change",
       "login_none": "TTY only",
       "login_row": "TTY login",

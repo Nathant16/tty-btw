@@ -60,13 +60,15 @@
 | `~/.local/share/tty-btw/` | версии и симлинки `current`/`previous` | ✅ |
 | `~/.config/tty-btw/settings.json` | единственный пользовательский файл настроек | ✅ |
 | `~/.local/state/tty-btw/version` | версия, коммит, снапшот и выбранные предпочтения | ✅ |
+| `~/.local/state/tty-btw/login.json` | предыдущий DM и команда greetd для отката | ✅ при `--enable-login` |
 | `~/.cache/tty-btw/source/` | управляемый git-клон, если установка была через one-liner | ✅ |
 | `~/.cache/tty-btw/install.log` | лог шагов TUI-установщика | ✅ |
 | `~/.cache/tty-btw/run.env` | служебная передача состояния между шагами TUI | ✅ |
 | `~/.local/bin/tty-btw`, `~/.local/bin/btw-*` | ссылки на команды из снапшота | 🧩 появятся вместе с `bin/` |
 
-Установщик пишет только в XDG-каталоги пользователя. `/etc`, systemd и
-менеджер входа он не трогает.
+По умолчанию установщик пишет только в XDG-каталоги пользователя и не
+трогает `/etc`, systemd и менеджер входа. Единственное исключение —
+явный флаг `--enable-login`.
 
 ### 2.3. Что лежит в снапшоте
 
@@ -117,7 +119,7 @@
 | `theme.activePreset` | string | `""` | имя пресета, например `Mocha`, `Nord`; пусто — не выбран | активная палитра райза | 🧩 зарезервировано |
 | `keyboard.layout` | string | `us,ru` | например `us`, `us,ru`, `us,ua`, `us,by`, `us,kz`, `us,de`; можно передать своё | основная раскладка и дополнительные | ✅ сохраняется, 🧩 используется конфигами |
 | `keyboard.toggle` | string | `alt_shift` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` | чем переключать раскладку | ✅ сохраняется, 🧩 используется конфигами |
-| `login.manager` | string | `none` | `none`, `greetd` | способ входа в TTY | ✅ сохраняется, 🧩 `greetd` не настраивается |
+| `login.manager` | string | `none` | `none`, `greetd` | способ входа в TTY | ✅ сохраняется; `greetd` включается флагом `--enable-login` |
 
 Важно: `profile`, `theme`, `keyboard` и `login` пока являются
 **предпочтениями**, а не готовым поведением. Установщик их запоминает,
@@ -183,11 +185,40 @@ bash install/install.sh --yes --no-tui --keyboard us,ru
 | Значение | Что значит | Статус |
 | --- | --- | --- |
 | `none` | обычный вход в TTY, без дополнительного менеджера | ✅ по умолчанию |
-| `greetd` | вход через `greetd` + TUI-greeter (например, `tuigreet`) | 🧩 только предпочтение |
+| `greetd` | вход через `greetd` + `tuigreet` | ✅ настройка по флагу |
 
-`greetd` потребует пакеты и изменения в `/etc`, поэтому появится только
-как отдельный явный шаг. Установщик никогда не включает и не выключает
-менеджер входа сам.
+Есть два разных действия:
+
+- `--login greetd` — только сохранить предпочтение в `settings.json`.
+- `--enable-login` — реально настроить систему: проверить пакеты,
+  записать `/etc/greetd/config.toml`, включить `greetd.service` в
+  автозагрузку и отключить текущий менеджер входа.
+
+`--enable-login` никогда не устанавливает пакеты. Нужны `greetd` и
+`greetd-tuigreet`; если их нет, установщик завершится с понятной ошибкой.
+
+Если включён SDDM/GDM/LightDM/ly, нужно добавить
+`--replace-display-manager`: без этого установщик откажется отключать
+чужой менеджер входа. Текущая сессия не останавливается; изменения
+вступят в силу после перезагрузки.
+
+Команда входа по умолчанию — `~/.local/share/tty-btw/current/bin/tty-btw`.
+Пока launcher не существует, можно передать свою команду:
+
+```bash
+bash install/install.sh --enable-login --login-command 'bash -l'
+```
+
+Откат:
+
+```bash
+bash install/install.sh --disable-login
+```
+
+Он выключает `greetd` из автозагрузки, возвращает предыдущий менеджер
+входа и восстанавливает старый `config.toml` из бэкапа. Автологин без
+пароля не включается; для него позже появится отдельная опция
+`[initial_session]`.
 
 ---
 
@@ -202,7 +233,11 @@ bash install/install.sh --yes --no-tui --keyboard us,ru
 | `--profile NAME` | `vt16`, `kmscon` или `truecolor` |
 | `--keyboard LAYOUT` | раскладка, например `us,ru` |
 | `--keyboard-toggle X` | `alt_shift`, `ctrl_shift`, `win_space`, `caps_lock` |
-| `--login MODE` | `none` или `greetd` (только сохраняется) |
+| `--login MODE` | `none` или `greetd` (только предпочтение) |
+| `--enable-login` | настроить и включить greetd в автозагрузку (opt-in) |
+| `--disable-login` | выключить greetd и вернуть предыдущий менеджер входа |
+| `--replace-display-manager` | разрешить `--enable-login` отключить текущий DM |
+| `--login-command CMD` | команда, которую запускать после входа |
 | `--prefix PATH` | другое дерево установки |
 | `--update` | обновить управляемый клон и переустановить |
 | `--reinstall` | переустановить из текущего исходника |
@@ -270,6 +305,20 @@ TTY_BTW_INSTALLED_AT="2026-12-06T14:00:00Z"
 | `TTY_BTW_LOGIN_MANAGER` | выбранный режим логина |
 | `TTY_BTW_INSTALLED_AT` | время установки в UTC |
 
+При `--enable-login` рядом появляется `login.json`:
+
+```json
+{
+  "manager": "greetd",
+  "previous_manager": "sddm",
+  "previous_enabled": true,
+  "command": "/home/user/.local/share/tty-btw/current/bin/tty-btw",
+  "configured_at": 1780000000
+}
+```
+
+Он нужен, чтобы `--disable-login` вернул прежний менеджер входа.
+
 ---
 
 ## 10. Обновление, откат и удаление
@@ -301,7 +350,8 @@ bash install/install.sh --uninstall --yes
 - Удаляет ссылки на команды, дерево установки, state и cache.
 - Копирует `~/.config/tty-btw` в
   `~/.config/tty-btw.backup-YYYYmmdd-HHMMSS`.
-- Не трогает пакеты, `/etc` и менеджер входа.
+- Не трогает пакеты, `/etc` и менеджер входа. Если был включён greetd,
+  сначала выполните `--disable-login`, иначе он останется в автозагрузке.
 
 ### Проверка
 
@@ -429,8 +479,10 @@ btw-theme set <preset>
 
 ### 12.7. Логин
 
-`greetd` + TUI-greeter — отдельный opt-in. Потребует пакетов и изменений
-в `/etc`; по умолчанию остаётся обычный вход в TTY.
+`greetd` + `tuigreet` — отдельный opt-in. Установщик не ставит пакеты, но
+умеет записать `/etc/greetd/config.toml`, включить `greetd.service` и
+запомнить предыдущий DM для отката. Автологин без пароля — отдельная
+будущая опция `[initial_session]`.
 
 ---
 
@@ -451,5 +503,6 @@ btw-theme set <preset>
 3. 🧩 Палитра и темы: пресеты, 16-цветный режим, шаблоны приложений.
 4. 🧩 Статус-строка и контроль-центр.
 5. 🧩 Профили `vt16`/`kmscon`/`truecolor` в реальном применении.
-6. 🧩 Опциональный `greetd`.
+6. 🧩 Опциональный `greetd`: код установщика готов, нужен тест с
+   установленными `greetd` и `greetd-tuigreet`.
 7. 🧩 Пакетный манифест — только после отдельного решения.

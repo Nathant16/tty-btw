@@ -55,9 +55,9 @@ bash install/install.sh --yes --no-tui
 - **Не устанавливает пакеты.** Ни `pacman`, ни другие менеджеры не
   вызываются. Список зависимостей появится отдельно и будет ставиться
   только по явному решению.
-- Не трогает `/etc`, systemd и менеджер входа.
-- Не настраивает `greetd` — режим логина пока только сохраняется как
-  предпочтение.
+- По умолчанию не трогает `/etc`, systemd и менеджер входа.
+- `greetd` настраивается только явным флагом `--enable-login`; пакеты
+  `greetd` и `greetd-tuigreet` установщик не ставит.
 - Не включает Wayland/X11-приложения и не добавляет GUI-зависимости.
 
 ## Профили
@@ -72,6 +72,41 @@ bash install/install.sh --yes --no-tui
 
 Сейчас профиль только сохраняется в `settings.json`; сам райз начнёт его
 использовать, когда появится палитра и конфиги приложений.
+
+## greetd (опционально)
+
+Для TTY-логина используется `greetd` + `tuigreet`. Пакеты
+`greetd` и `greetd-tuigreet` нужно поставить самостоятельно — установщик
+их не устанавливает.
+
+```bash
+# включить greetd в автозагрузку и запускать tty-btw после входа
+bash install/install.sh --enable-login
+
+# если launcher ещё не появился, можно указать свою команду
+bash install/install.sh --enable-login --login-command 'bash -l'
+
+# если сейчас включён SDDM/GDM/LightDM, нужно разрешить его отключить
+bash install/install.sh --enable-login --replace-display-manager
+
+# отключить greetd и вернуть предыдущий менеджер входа
+bash install/install.sh --disable-login
+```
+
+Что делает `--enable-login`:
+
+- проверяет, что `greetd` и `tuigreet` уже установлены;
+- пишет `/etc/greetd/config.toml` с командой входа;
+- сохраняет предыдущий конфиг в `config.toml.tty-btw.bak`;
+- запоминает текущий менеджер входа в
+  `~/.local/state/tty-btw/login.json`;
+- включает `greetd.service` на следующий boot и отключает старый DM,
+  **не останавливая текущую сессию**;
+- сам greetd сейчас не запускает — это произойдёт после перезагрузки или
+  ручного `sudo systemctl start greetd.service`.
+
+Автологин без пароля не включается по умолчанию. Он будет отдельной
+опцией `[initial_session]` в конфиге greetd.
 
 ## Документация
 
