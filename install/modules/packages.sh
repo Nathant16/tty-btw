@@ -86,9 +86,11 @@ install_packages() {
             printf '[ FAILED ] sudo is required to install packages\n' >&2
             return 1
         fi
-        if ! sudo -v; then
-            printf '[ FAILED ] sudo authentication failed\n' >&2
-            return 1
+        if ! sudo -n true 2>/dev/null; then
+            if ! sudo -v; then
+                printf '[ FAILED ] sudo authentication failed\n' >&2
+                return 1
+            fi
         fi
     fi
 

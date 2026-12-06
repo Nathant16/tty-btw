@@ -27,6 +27,10 @@ cat > "$TMP/bin/sudo" <<'EOF'
 if [ "$1" = "-v" ]; then
     exit 0
 fi
+if [ "$1" = "-n" ]; then
+    shift
+    exec "$@"
+fi
 exec "$@"
 EOF
 chmod +x "$TMP/bin/systemctl" "$TMP/bin/sudo"

@@ -19,6 +19,19 @@ login_sudo() {
     fi
 }
 
+login_sudo_ready() {
+    if [ "$(id -u)" -eq 0 ]; then
+        return 0
+    fi
+    if ! command -v sudo >/dev/null 2>&1; then
+        return 1
+    fi
+    if login_sudo -n true 2>/dev/null; then
+        return 0
+    fi
+    login_sudo -v
+}
+
 login_current_dm() {
     local dm
     if ! command -v systemctl >/dev/null 2>&1; then
@@ -190,7 +203,7 @@ login_configure_greetd() {
         previous_enabled=1
     fi
 
-    if ! login_sudo -v; then
+    if ! login_sudo_ready; then
         die "sudo is required for greetd setup"
     fi
 
@@ -225,7 +238,7 @@ login_disable_greetd() {
     if ! command -v systemctl >/dev/null 2>&1; then
         die "systemctl is required for greetd setup"
     fi
-    if ! login_sudo -v; then
+    if ! login_sudo_ready; then
         die "sudo is required to disable greetd"
     fi
 
