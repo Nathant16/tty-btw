@@ -37,6 +37,9 @@ export TTY_BTW_KMS_DIR="$TMP/etc/kmscon"
 export TTY_BTW_KMS_SERVICE="$TMP/kmsconvt@.service"
 export TTY_BTW_ISSUE="$TMP/etc/issue"
 export TTY_BTW_ISSUE_SRC="$ROOT/config/issue"
+export TTY_BTW_LOGIN_DIR="$TMP/login-lib"
+export TTY_BTW_LOGIN_WRAPPER="$TMP/bin/tty-btw-login-test"
+export TTY_BTW_LOGIN_SRC="$ROOT/install/login"
 export TTY_BTW_KEYBOARD_LAYOUT="us,ru"
 export TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
 export TTY_BTW_SKIP_SHELL=1
@@ -56,6 +59,12 @@ grep -q '^enable kmsconvt@tty1.service$' "$SYSTEMCTL_LOG"
 grep -q '^disable greetd.service$' "$SYSTEMCTL_LOG"
 grep -qx 'original issue' "$TMP/etc/issue.tty-btw.bak"
 grep -q 'terminal-first rice' "$TMP/etc/issue"
+grep -qx 'no-issue' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -qx 'no-blink' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -q '^login=.*tty-btw-login-test$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -qx 'palette-background=20,20,23' "$TTY_BTW_KMS_DIR/kmscon.conf"
+test -f "$TTY_BTW_LOGIN_DIR/login.py"
+test -x "$TTY_BTW_LOGIN_WRAPPER"
 
 NO_SYSTEM=1
 system_configure_console | grep -q 'skipping /etc'

@@ -8,8 +8,10 @@ X11 и QML.
 ## Как это работает
 
 1. `kmscon` стартует на tty1 вместо getty и рисует настоящий Nerd Font.
-2. `kmscon` запускает `/bin/login`; логин-шелл — `fish`.
-3. Fish при `TERM=kmscon` автоматически запускает `tty-btw`.
+2. `kmscon` запускает `tty-btw-login` — свой экран входа в стиле greetd
+   с PAM, выбором пользователя и сессии, часами и reboot/poweroff.
+3. Выбранная сессия Rice запускает `tty-btw`, Shell — `fish`; при сбое
+   greeter откатывается на `/etc/issue` и `/bin/login`.
 4. `tty-btw` стартует или подключает tmux-сессию `main`.
 
 ## Быстрый старт
@@ -55,9 +57,11 @@ bash install/install.sh --yes --no-tui
   и JetBrainsMono Nerd Font.
 - Проверяет, что запуск не от root; предупреждает, если ОС не Arch.
 - Настраивает `/etc/kmscon/kmscon.conf` (шрифт, размер, XKB-раскладка,
-  палитра) с бэкапом.
-- Ставит стилизованный `/etc/issue`: цветной логотип tty-btw на экране
-  входа kmscon, старый файл — в `issue.tty-btw.bak`.
+  приглушённая палитра, `no-blink`) с бэкапом.
+- Ставит `tty-btw-login`: PAM-экран входа с пользователем, паролем,
+  сессией, часами и reboot/poweroff.
+- Ставит стилизованный `/etc/issue` как fallback: цветной логотип tty-btw,
+  старый файл — в `issue.tty-btw.bak`.
 - Делает `fish` логин-шеллом пользователя.
 - Отключает `getty@tty1`, включает `kmsconvt@tty1`; если был включён
   `greetd` от старой версии — отключает его.
@@ -68,6 +72,21 @@ bash install/install.sh --yes --no-tui
 
 Для тестов есть `--no-packages` (не ставить пакеты) и `--no-system`
 (не менять `/etc` и systemd).
+
+## Экран входа
+
+`tty-btw-login` — небольшой TUI на Python поверх `curses`, запускаемый
+kmscon вместо `/bin/login`. Он умеет всё основное, что делает greetd:
+
+- PAM-аутентификация через `/etc/pam.d/login` (faillock, systemd-сессия);
+- список пользователей и запоминание последнего (стрелки, Tab);
+- выбор сессии: **Rice (tty-btw)** или **Shell (fish)**;
+- часы в шапке;
+- **Reboot** и **Poweroff** с подтверждением `y/N`;
+- палитра приглушена, курсор не мигает.
+
+Если TUI не запустился, обёртка печатает `/etc/issue` и запускает обычный
+`/bin/login`. Лог входа: `/var/log/tty-btw-login.log`.
 
 ## Запуск
 

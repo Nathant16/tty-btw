@@ -15,6 +15,9 @@ KMS_SERVICE_FILE="${TTY_BTW_KMS_SERVICE:-/usr/lib/systemd/system/kmsconvt@.servi
 ISSUE_FILE="${TTY_BTW_ISSUE:-/etc/issue}"
 ISSUE_BACKUP="${ISSUE_FILE}.tty-btw.bak"
 ISSUE_SOURCE="${TTY_BTW_ISSUE_SRC:-${SOURCE_ROOT:-.}/config/issue}"
+LOGIN_SRC_DIR="${TTY_BTW_LOGIN_SRC:-${SOURCE_ROOT:-.}/install/login}"
+LOGIN_LIB_DIR="${TTY_BTW_LOGIN_DIR:-/usr/local/lib/tty-btw}"
+LOGIN_WRAPPER="${TTY_BTW_LOGIN_WRAPPER:-/usr/local/bin/tty-btw-login}"
 
 system_sudo() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -55,30 +58,33 @@ font-engine=freetype
 font-name=$KMS_FONT
 font-size=$KMS_FONT_SIZE
 term=kmscon
+no-issue
+login=$LOGIN_WRAPPER
 xkb-model=pc105
 xkb-layout=$KMS_LAYOUT
 xkb-options=$(system_xkb_option)
 mouse
+no-blink
 sb-size=10000
 palette=custom
-palette-background=12,12,18
-palette-foreground=220,220,230
-palette-black=24,24,30
-palette-dark-grey=90,90,105
-palette-light-grey=190,190,205
-palette-white=235,235,245
-palette-red=255,100,110
-palette-light-red=255,130,140
-palette-green=150,220,150
-palette-light-green=180,240,180
-palette-yellow=235,205,130
-palette-light-yellow=255,225,150
-palette-blue=120,165,255
-palette-light-blue=150,190,255
-palette-magenta=220,150,255
-palette-light-magenta=240,180,255
-palette-cyan=110,215,225
-palette-light-cyan=140,240,250
+palette-background=20,20,23
+palette-foreground=198,196,192
+palette-black=28,28,31
+palette-dark-grey=78,78,84
+palette-light-grey=145,143,140
+palette-white=205,203,198
+palette-red=170,95,100
+palette-light-red=192,115,120
+palette-green=125,155,130
+palette-light-green=145,175,150
+palette-yellow=180,160,115
+palette-light-yellow=200,180,135
+palette-blue=110,140,175
+palette-light-blue=130,160,195
+palette-magenta=155,125,170
+palette-light-magenta=175,145,190
+palette-cyan=105,155,160
+palette-light-cyan=125,175,180
 EOF
 }
 
@@ -101,6 +107,11 @@ system_configure_console() {
         return 1
     fi
 
+    if [ ! -f "$LOGIN_SRC_DIR/login.py" ] || [ ! -f "$LOGIN_SRC_DIR/tty-btw-login" ]; then
+        printf '[ FAILED ] tty-btw login files are missing: %s\n' "$LOGIN_SRC_DIR" >&2
+        return 1
+    fi
+
     mkdir -p "$KMS_CONF_DIR" 2>/dev/null || true
     if [ -f "$KMS_CONF" ] && [ ! -f "$KMS_BACKUP" ]; then
         system_sudo cp -a "$KMS_CONF" "$KMS_BACKUP"
@@ -110,6 +121,10 @@ system_configure_console() {
     local tmp
     tmp="$(mktemp)"
     system_write_kmscon_conf "$tmp"
+    system_sudo install -Dm644 "$LOGIN_SRC_DIR/login.py" "$LOGIN_LIB_DIR/login.py"
+    system_sudo install -Dm755 "$LOGIN_SRC_DIR/tty-btw-login" "$LOGIN_WRAPPER"
+    printf '[ OK ] installed %s\n' "$LOGIN_WRAPPER"
+
     system_sudo install -Dm644 "$tmp" "$KMS_CONF"
     rm -f "$tmp"
     printf '[ OK ] wrote %s\n' "$KMS_CONF"
@@ -155,6 +170,7 @@ system_plan_console() {
         return 0
     fi
     printf '  console:  kmscon  font=%s %spx  layout=%s\n' "$KMS_FONT" "$KMS_FONT_SIZE" "$KMS_LAYOUT"
+    printf '            greeter: %s\n' "$LOGIN_WRAPPER"
     printf '            issue:  %s\n' "$ISSUE_FILE"
     if command -v kmscon >/dev/null 2>&1; then
         printf '            kmscon installed\n'

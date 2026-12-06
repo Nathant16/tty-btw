@@ -1,0 +1,13 @@
+#!/bin/sh
+# kmscon login process. Fall back to the plain login if the TUI fails.
+
+if command -v python3 >/dev/null 2>&1; then
+    python3 /usr/local/lib/tty-btw/login.py
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        exit 0
+    fi
+fi
+
+cat /etc/issue 2>/dev/null || true
+exec /bin/login -p

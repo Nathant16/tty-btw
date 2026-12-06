@@ -7,14 +7,17 @@
 
 ```
 kmscon (tty1, Nerd Font)
-  -> /bin/login
-  -> fish (login shell)
-  -> tty-btw
-  -> tmux (сессии, окна, панели, popup'ы)
+  -> tty-btw-login (PAM, TUI в стиле greetd)
+     -> Rice:  tty-btw -> tmux
+     -> Shell: fish
+  -> fallback: /etc/issue + /bin/login
 ```
 
 - `kmscon` — userspace-консоль на DRM/KMS; заменяет kernel VT и getty на
   tty1, умеет TTF/Nerd Font, XKB-раскладки, мышь и scrollback.
+- `tty-btw-login` — обёртка и TUI-греетер: PAM-аутентификация, выбор
+  пользователя и сессии, часы, reboot/poweroff. При сбое запускает
+  обычный `/bin/login`.
 - `fish` — логин-шелл. При `TERM=kmscon` конфиг автоматически запускает
   `tty-btw`.
 - `tmux` — композитор: сессии = рабочие пространства, окна = приложения,
@@ -34,11 +37,16 @@ kmscon (tty1, Nerd Font)
 | `~/.local/bin/tty-btw` | ссылка на launcher |
 | `/etc/kmscon/kmscon.conf` | конфиг kmscon |
 | `/etc/kmscon/kmscon.conf.tty-btw.bak` | бэкап старого конфига |
-| `/etc/issue` | цветной логотип на экране входа kmscon |
+| `/etc/issue` | цветной логотип-fallback для входа |
 | `/etc/issue.tty-btw.bak` | бэкап старого issue |
+| `/usr/local/bin/tty-btw-login` | обёртка входа, которую запускает kmscon |
+| `/usr/local/lib/tty-btw/login.py` | TUI-греетер |
+| `/var/lib/tty-btw/last-user` | последний успешный пользователь |
+| `/var/log/tty-btw-login.log` | лог греетера |
 
-Установщик пишет в XDG-каталоги и в `/etc/kmscon`; других системных файлов
-по умолчанию не трогает. `--no-system` пропускает системные изменения.
+Установщик пишет в XDG-каталоги, `/etc/kmscon`, `/etc/issue` и
+`/usr/local`. `--no-system` пропускает системные изменения. Файлы
+`/var/lib` и `/var/log` создаёт сам греетер при первом входе.
 
 ## 3. `settings.json`
 
@@ -68,28 +76,77 @@ font-engine=freetype
 font-name=JetBrainsMono Nerd Font Mono
 font-size=16
 term=kmscon
+no-issue
+login=/usr/local/bin/tty-btw-login
 xkb-model=pc105
 xkb-layout=us,ru
 xkb-options=grp:alt_shift_toggle
 mouse
+no-blink
 sb-size=10000
+palette=custom
+palette-background=20,20,23
+palette-foreground=198,196,192
+palette-black=28,28,31
+palette-dark-grey=78,78,84
+palette-light-grey=145,143,140
+palette-white=205,203,198
+palette-red=170,95,100
+palette-light-red=192,115,120
+palette-green=125,155,130
+palette-light-green=145,175,150
+palette-yellow=180,160,115
+palette-light-yellow=200,180,135
+palette-blue=110,140,175
+palette-light-blue=130,160,195
+palette-magenta=155,125,170
+palette-light-magenta=175,145,190
+palette-cyan=105,155,160
+palette-light-cyan=125,175,180
 ```
 
-Экран входа оформлен через `/etc/issue`: крупный цветной логотип tty-btw
-выводится перед `login:`.
+`no-issue` отключает печать `/etc/issue` самим kmscon: логотип рисует
+греетер. `no-blink` убирает мигание курсора и blink-атрибутов, поэтому
+экран входа не «дёргается». `login=` указывает kmscon запускать
+`tty-btw-login` вместо `/bin/login`.
+
+`/etc/issue` остаётся как fallback: обёртка печатает его и запускает
+`/bin/login`, если Python/TUI недоступны.
 
 Установщик:
 
 - ставит `kmscon`, `fontconfig` и `ttf-jetbrains-mono-nerd`;
 - сохраняет старый конфиг в `kmscon.conf.tty-btw.bak` и старый issue в
   `issue.tty-btw.bak`;
+- ставит `tty-btw-login` в `/usr/local` и добавляет `login=` в конфиг;
 - отключает `getty@tty1` и включает `kmsconvt@tty1`;
 - если был включён старый `greetd`, отключает его;
 - меняет логин-шелл пользователя на `fish`.
 
 `kmsconvt@tty1` имеет fallback на getty, если kmscon не стартует.
 
-## 5. Fish
+## 5. Экран входа
+
+`install/login/login.py` — TUI на `curses`, `install/login/tty-btw-login` —
+POSIX-обёртка.
+
+Что умеет греетер:
+
+- PAM-аутентификация через `/etc/pam.d/login`, включая faillock и
+  регистрацию сессии в systemd-logind;
+- список обычных пользователей (uid 1000–59999) и запоминание последнего
+  успешного в `/var/lib/tty-btw/last-user`;
+- выбор сессии **Rice (tty-btw)** или **Shell (fish)**;
+- часы в шапке, обновление раз в минуту;
+- **Reboot** и **Poweroff** через `systemctl` с подтверждением `y/N`;
+- скрытый текстовый курсор и приглушённые цвета;
+- fallback: при ошибке Python/TUI обёртка печатает `/etc/issue` и
+  `exec /bin/login -p`.
+
+Пароль не логируется. В `/var/log/tty-btw-login.log` пишутся только
+события входа, ошибки PAM и код завершения сессии.
+
+## 6. Fish
 
 `config/fish/conf.d/tty-btw.fish`:
 
@@ -107,7 +164,7 @@ sb-size=10000
 
 SSH и обычные терминалы остаются интерактивным fish без автозапуска райза.
 
-## 6. tmux
+## 7. tmux
 
 `config/tmux/tty-btw.conf`:
 
@@ -128,7 +185,7 @@ SSH и обычные терминалы остаются интерактивн
 | `C-a \|` / `C-a -` | split |
 | `C-a h j k l` | переключение панелей |
 
-## 7. Установщик
+## 8. Установщик
 
 Флаги:
 
@@ -155,14 +212,14 @@ SSH и обычные терминалы остаются интерактивн
 
 1. `prepare` — каталоги.
 2. `packages` — `packages/base.txt` через `pacman -T` и `pacman -S --needed`.
-3. `system` — `/etc/kmscon/kmscon.conf`, `/etc/issue`, fish login shell,
-   `kmsconvt@tty1`, отключение getty/greetd.
+3. `system` — `/etc/kmscon/kmscon.conf`, `tty-btw-login`, `/etc/issue`,
+   fish login shell, `kmsconvt@tty1`, отключение getty/greetd.
 4. `check` — python3/tar/tmux/fish/git.
 5. `snapshot` — копия репозитория в `versions/<id>`.
 6. `deploy` — `current`/`previous`, `bin/*`, tmux/fish-конфиги, settings.
 7. `finalize` — `~/.local/state/tty-btw/version`.
 
-## 8. Версии и обновление
+## 9. Версии и обновление
 
 Снапшот: `<version>-<commit>[-dirty]`, метаданные в `.tty-btw.json`.
 `current` и `previous` — симлинки.
@@ -181,7 +238,7 @@ sudo systemctl disable kmsconvt@tty1
 sudo systemctl enable getty@tty1
 ```
 
-## 9. Пакеты
+## 10. Пакеты
 
 `packages/base.txt`:
 
@@ -193,7 +250,7 @@ sudo systemctl enable getty@tty1
 Только `pacman`, без AUR, без полного `pacman -Syu`. `--no-packages`
 пропускает шаг.
 
-## 10. Репозиторий
+## 11. Репозиторий
 
 | Путь | Роль |
 | --- | --- |
@@ -203,11 +260,12 @@ sudo systemctl enable getty@tty1
 | `config/settings.example.json` | пример настроек |
 | `packages/base.txt` | пакеты |
 | `install/` | установщик |
+| `install/login/` | PAM-греетер и обёртка входа |
 | `docs/` | документация |
 
 Палитра, статус-бар и `bin/btw-*` пока в плане.
 
-## 11. Дорожная карта
+## 12. Дорожная карта
 
 1. ✅ Установщик, версии, обновление/откат.
 2. ✅ kmscon, fish login shell, автозапуск райза.
@@ -215,3 +273,6 @@ sudo systemctl enable getty@tty1
 4. 🧩 Палитра и темы.
 5. 🧩 Статус-бар и контроль-центр.
 6. 🧩 Профили палитры `kmscon`/`vt16`/`truecolor`.
+
+Готово: свой экран входа вместо `/bin/login` — PAM, выбор пользователя и
+сессии, часы, reboot/poweroff, fallback.

@@ -40,8 +40,12 @@ Roadmap:
 - Never overwrite `~/.config/tty-btw/settings.json` during update; merge
   defaults into it instead.
 - System changes are owned by the installer: `/etc/kmscon/kmscon.conf`
-  (backup `.tty-btw.bak`), `/etc/issue` (backup `.tty-btw.bak`), fish login
-  shell, `kmsconvt@tty1`, getty/greetd state.
+  (backup `.tty-btw.bak`), `/etc/issue` (backup `.tty-btw.bak`),
+  `/usr/local/bin/tty-btw-login`, `/usr/local/lib/tty-btw/login.py`, fish
+  login shell, `kmsconvt@tty1`, getty/greetd state.
+- Login is owned by `install/login`: kmscon runs `tty-btw-login`, which runs
+  the PAM TUI and falls back to `/etc/issue` + `/bin/login`. Never log
+  passwords; authenticate only through PAM.
 - Keep the palette pipeline dependency-free outside `python3`; do not add
   runtime Python packages.
 - The project is AGPL-3.0 because it reuses the Selion installer; keep the
