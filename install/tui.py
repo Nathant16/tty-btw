@@ -821,6 +821,8 @@ class InstallerState:
     profile: str = "vt16"
     login_manager: str = "none"
     no_packages: bool = False
+    no_system: bool = False
+    console_font: str = "ter-132n"
     keyboard_layout: str = "us,ru"
     keyboard_toggle: str = "alt_shift"
     opt_fast_repos: bool = False
@@ -912,6 +914,8 @@ def build_preview_state(project_root, state_mode, auth_demo):
         profile="vt16",
         login_manager="none",
         no_packages=False,
+        no_system=False,
+        console_font="ter-132n",
         keyboard_layout="us,ru",
         keyboard_toggle="alt_shift",
         opt_fast_repos=False,
@@ -959,6 +963,8 @@ def load_real_state(context_path):
         profile=str(d.get("profile", "vt16") or "vt16"),
         login_manager=str(d.get("login_manager", "none") or "none"),
         no_packages=bool(d.get("no_packages", False)),
+        no_system=bool(d.get("no_system", False)),
+        console_font=str(d.get("console_font", "ter-132n") or "ter-132n"),
         keyboard_layout=str(d.get("keyboard_layout", "us,ru") or "us,ru"),
         keyboard_toggle=str(d.get("keyboard_toggle", "alt_shift") or "alt_shift"),
         opt_fast_repos=bool(d.get("opt_fast_repos", False)),
@@ -998,6 +1004,11 @@ class PreviewSimulator:
                 (0.22, "[ INFO ] Checking installed packages with pacman...", 0.35, "check"),
                 (0.24, "[ INFO ] Installing missing packages...", 0.70, "pacman"),
                 (0.20, "[ OK ] Packages installed.", 1.0, ""),
+            ],
+            "system": [
+                (0.20, "[ INFO ] Configuring the console font...", 0.30, "font"),
+                (0.22, "[ INFO ] Reapplying system login configuration...", 0.70, "login"),
+                (0.20, "[ OK ] System configuration ready.", 1.0, ""),
             ],
             "prepare": [
                 (0.25, "[ INFO ] Creating tty-btw directories...", -1, ""),
@@ -2521,6 +2532,12 @@ class InstallerTUI:
                 status="skipped" if self.state.no_packages else "pending",
                 weight=3.0,
             ),
+            StepItem(
+                "system",
+                self.t("installer.steps.system"),
+                status="skipped" if self.state.no_system else "pending",
+                weight=1.2,
+            ),
             StepItem("check", self.t("installer.steps.check"), weight=1.0),
             StepItem("snapshot", self.t("installer.steps.snapshot"), weight=2.0),
             StepItem("deploy", self.t("installer.steps.deploy"), weight=1.5),
@@ -2631,6 +2648,8 @@ class InstallerTUI:
             "TTY_BTW_KEYBOARD_TOGGLE": self.state.keyboard_toggle,
             "TTY_BTW_LOGIN_MANAGER": self.state.login_manager,
             "NO_PACKAGES": "1" if self.state.no_packages else "0",
+            "NO_SYSTEM": "1" if self.state.no_system else "0",
+            "TTY_BTW_CONSOLE_FONT": self.state.console_font,
             "TTY_BTW_INSTALLER": "1",
         })
         return env

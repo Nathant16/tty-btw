@@ -33,6 +33,8 @@ jobs:
         run: bash tests/packages_test.sh
       - name: installer packages + greetd flow
         run: bash tests/install_enable_login_test.sh
+      - name: console font configuration
+        run: bash tests/system_test.sh
       - name: launcher
         run: bash tests/launcher_test.sh
       - name: fish config
@@ -48,7 +50,7 @@ jobs:
           XDG_CACHE_HOME: ${{ runner.temp }}/btw-home/.cache
         run: |
           mkdir -p "$HOME/.config" "$HOME/.local/state" "$HOME/.cache" "$HOME/.local/bin"
-          bash install/install.sh --yes --no-tui --no-packages
+          bash install/install.sh --yes --no-tui --no-packages --no-system
           test -f "$HOME/.local/state/tty-btw/version"
           test -f "$HOME/.config/tty-btw/settings.json"
           test -L "$HOME/.local/share/tty-btw/current"

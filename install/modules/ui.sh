@@ -73,6 +73,8 @@ run_installer_ui() {
     CTX_PROFILE="${TTY_BTW_PROFILE:-vt16}" \
     CTX_LOGIN_MANAGER="${TTY_BTW_LOGIN_MANAGER:-none}" \
     CTX_NO_PACKAGES="${NO_PACKAGES:-0}" \
+    CTX_NO_SYSTEM="${NO_SYSTEM:-0}" \
+    CTX_CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-ter-132n}" \
     I18N_DIR="$INSTALL_DIR/lang" \
     python3 -c '
 import json, os
@@ -95,6 +97,8 @@ payload = {
     "profile": os.environ["CTX_PROFILE"],
     "login_manager": os.environ["CTX_LOGIN_MANAGER"],
     "no_packages": os.environ["CTX_NO_PACKAGES"] == "1",
+    "no_system": os.environ["CTX_NO_SYSTEM"] == "1",
+    "console_font": os.environ["CTX_CONSOLE_FONT"],
 }
 with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
     json.dump(payload, fh)

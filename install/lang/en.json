@@ -111,6 +111,7 @@
       "sddm": "Configure SDDM display manager",
       "ski": "Install Ski file manager",
       "snapshot": "Create a version snapshot",
+      "system": "Configure /etc and console font",
       "uninstall_remove": "Remove tty-btw files and configs",
       "uninstall_reset": "Remove command links",
       "uninstall_stop": "Stop tty-btw helpers",

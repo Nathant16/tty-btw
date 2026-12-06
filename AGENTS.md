@@ -32,9 +32,14 @@ Roadmap:
   `~/.local/share/tty-btw`. `bin/*` links go through `current`.
 - Never overwrite `~/.config/tty-btw/settings.json` during update; merge
   defaults into it instead.
-- The installer writes only to XDG user directories by default. Do not touch
-  `/etc`, systemd units or the login manager without an explicit opt-in
-  (`--enable-login`).
+- The installer owns `/etc/vconsole.conf` (console font, backup
+  `vconsole.conf.tty-btw.bak`) and, only with `--enable-login`,
+  `/etc/greetd/config.toml` plus `greetd.service`. All system changes must be
+  idempotent, backed up and reapplied by `--update`; `--no-system` skips them
+  for tests and CI.
+- Treat the target as a **bare Arch install**. `--update` must converge it to
+  the rice — packages, payload, fonts and system config — without manual
+  repair steps. Do not design around the current laptop state.
 - Keep the palette pipeline dependency-free outside `python3`; do not add
   runtime Python packages.
 - The project is AGPL-3.0 because it reuses the Selion installer; keep the
@@ -47,8 +52,8 @@ Roadmap:
 - Development happens in the repo on the desktop. Do **not** install
   packages or modify the desktop system while working on the rice.
 - Test installer and runtime behaviour on the test laptop, preferably in a
-  temporary HOME/XDG tree. System-level changes on the laptop need an explicit
-  user request.
+  temporary HOME/XDG tree. System-level changes on the laptop are allowed when
+  testing the installer; use fake `/etc` and `--no-system` for unit tests.
 - Before pushing: run shell syntax checks, Python compile, and the tests in
   `tests/`. CI also runs an isolated install/uninstall smoke test.
 - Small focused commits on `main`; push after CI-relevant changes.

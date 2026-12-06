@@ -36,6 +36,7 @@ ROOT=""
 
 ASSUME_YES=0
 NO_PACKAGES=0
+NO_SYSTEM=0
 NO_TUI=0
 FORCE_TUI=0
 DRY_RUN=0
@@ -47,6 +48,7 @@ KEYBOARD_LAYOUT_ARG=""
 KEYBOARD_TOGGLE_ARG=""
 LOGIN_MANAGER_ARG=""
 LOGIN_COMMAND_ARG=""
+CONSOLE_FONT_ARG=""
 ENABLE_LOGIN=0
 DISABLE_LOGIN=0
 REPLACE_DM=0
@@ -61,6 +63,8 @@ tty-btw installer
   --tui                 force the TUI even with options
   --dry-run             print the plan and change nothing
   --no-packages         do not install packages
+  --no-system           do not change /etc (testing)
+  --console-font FONT   console font (default: ter-132n)
   --profile NAME        vt16 | kmscon | truecolor (default: vt16)
   --keyboard LAYOUT     console layout, e.g. us,ru
   --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
@@ -89,6 +93,8 @@ while [ "$#" -gt 0 ]; do
         --tui) FORCE_TUI=1; shift ;;
         --dry-run) DRY_RUN=1; NO_TUI=1; shift ;;
         --no-packages) NO_PACKAGES=1; shift ;;
+        --no-system) NO_SYSTEM=1; shift ;;
+        --console-font) CONSOLE_FONT_ARG="${2:?--console-font needs a value}"; shift 2 ;;
         --profile) PROFILE_ARG="${2:?--profile needs a value}"; shift 2 ;;
         --keyboard) KEYBOARD_LAYOUT_ARG="${2:?--keyboard needs a value}"; shift 2 ;;
         --keyboard-toggle) KEYBOARD_TOGGLE_ARG="${2:?--keyboard-toggle needs a value}"; shift 2 ;;
@@ -109,7 +115,8 @@ while [ "$#" -gt 0 ]; do
 done
 
 export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
-export NO_PACKAGES
+export NO_PACKAGES NO_SYSTEM
+export TTY_BTW_CONSOLE_FONT="${CONSOLE_FONT_ARG:-ter-132n}"
 export TTY_BTW_LOGIN_COMMAND="$LOGIN_COMMAND_ARG"
 export TTY_BTW_REPLACE_DM="$REPLACE_DM"
 
@@ -171,6 +178,8 @@ source "$MODULES_DIR/config.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/packages.sh"
 # shellcheck source=/dev/null
+source "$MODULES_DIR/system.sh"
+# shellcheck source=/dev/null
 source "$MODULES_DIR/deploy.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/uninstall.sh"
@@ -179,7 +188,7 @@ source "$MODULES_DIR/ui.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/login.sh"
 
-for module in os_release.sh state.sh version.sh config.sh packages.sh deploy.sh uninstall.sh ui.sh login.sh step_runner.sh; do
+for module in os_release.sh state.sh version.sh config.sh packages.sh system.sh deploy.sh uninstall.sh ui.sh login.sh step_runner.sh; do
     if [ ! -f "$MODULES_DIR/$module" ]; then
         printf 'installer source is incomplete: missing %s\n' "$module" >&2
         printf 'remove %s and rerun the installer\n' "$CACHE_DIR/source" >&2
@@ -285,6 +294,7 @@ fi
 if [ "$DRY_RUN" -eq 1 ]; then
     print_plan
     packages_plan
+    system_plan_console
     if [ "$ENABLE_LOGIN" -eq 1 ]; then
         login_plan
     fi
@@ -302,12 +312,13 @@ fi
 
 prepare_dirs
 install_packages || die "package installation failed"
+system_configure_console || die "system configuration failed"
 check_environment || die "environment check failed"
 create_snapshot
 activate_snapshot
 deploy_files "$ROOT"
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
-if [ "$ENABLE_LOGIN" -eq 1 ]; then
+if [ "$NO_SYSTEM" -eq 0 ] && { [ "$ENABLE_LOGIN" -eq 1 ] || [ -f "$STATE_DIR/login.json" ]; }; then
     login_configure_greetd
 fi
 draw_completion_screen

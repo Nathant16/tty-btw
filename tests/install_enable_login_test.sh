@@ -5,8 +5,10 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-mkdir -p "$TMP/bin" "$TMP/home" "$TMP/etc/greetd"
+mkdir -p "$TMP/bin" "$TMP/home" "$TMP/etc/greetd" "$TMP/etc/console" "$TMP/fonts"
 printf 'original-config\n' > "$TMP/etc/greetd/config.toml"
+printf 'KEYMAP=us\nFONT=default\n' > "$TMP/etc/console/vconsole.conf"
+: > "$TMP/fonts/ter-132n.psf.gz"
 
 cat > "$TMP/bin/pacman" <<'EOF'
 #!/usr/bin/env bash
@@ -44,6 +46,7 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/greetd"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/tuigreet"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/tmux"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/fish"
+printf '#!/usr/bin/env bash\necho "$*" >> "$SETFONT_LOG"\nexit 0\n' > "$TMP/bin/setfont"
 chmod +x "$TMP/bin/"*
 
 export PATH="$TMP/bin:$PATH"
@@ -55,6 +58,10 @@ export XDG_CACHE_HOME="$TMP/home/.cache"
 export PACMAN_LOG="$TMP/pacman.log"
 export SYSTEMCTL_LOG="$TMP/systemctl.log"
 export GREETD_CONFIG_DIR="$TMP/etc/greetd"
+export TTY_BTW_VCONSOLE="$TMP/etc/console/vconsole.conf"
+export TTY_BTW_CONSOLEFONTS_DIR="$TMP/fonts"
+export TTY_BTW_CONSOLE_FONT="ter-132n"
+export SETFONT_LOG="$TMP/setfont.log"
 
 bash "$ROOT/install/install.sh" \
     --yes --no-tui --enable-login --replace-display-manager \
