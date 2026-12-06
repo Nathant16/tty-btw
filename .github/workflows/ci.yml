@@ -23,6 +23,8 @@ jobs:
             install/logo_pixel.py
       - name: greetd config render
         run: bash tests/login_config_test.sh
+      - name: greetd enable/disable flow
+        run: bash tests/greetd_flow_test.sh
       - name: Installer smoke test
         env:
           HOME: ${{ runner.temp }}/btw-home

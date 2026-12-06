@@ -3,7 +3,7 @@
 # Optional greetd integration. Nothing here runs unless the user passes
 # --enable-login or --disable-login. Packages are never installed here.
 
-GREETD_CONFIG_DIR="${TTY_BTW_GREETD_DIR:-/etc/greetd}"
+GREETD_CONFIG_DIR="${TTY_BTW_GREETD_DIR:-${GREETD_CONFIG_DIR:-/etc/greetd}}"
 GREETD_CONFIG="$GREETD_CONFIG_DIR/config.toml"
 GREETD_BACKUP="$GREETD_CONFIG.tty-btw.bak"
 STATE_DIR="${STATE_DIR:-${TTY_BTW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/tty-btw}}"
