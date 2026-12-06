@@ -1,51 +1,84 @@
 # tty-btw
 
-A TTY-first rice for Arch Linux: `tmux` is the compositor, there is no
-Wayland and no X11.
+TTY-first райз для Arch Linux: `tmux` — это композитор, а не обычная
+программа внутри рабочего стола. Здесь нет Wayland, X11 и QML. Сессии —
+это рабочие пространства, окна — приложения, панели — тайлинг, popup'ы —
+плавающий слой, а статус-строка — бар.
 
-**Status:** early development. The repository currently contains the installer
-foundation, ported from [Selion](https://github.com/Nathant16/Selion-dots).
-The rice payload comes next.
+**Статус:** установщик готов и работает. Конфигурация самого райза
+(tmux, fish, палитра, статус-бар) пока в разработке — установщик ставит
+только свой каркас.
 
-## Installer
+## Быстрый старт
 
-The installer is Arch-first and **does not install packages**. It builds a
-versioned tree under `~/.local/share/tty-btw`, deploys user configs and writes
-`~/.config/tty-btw/settings.json`.
-
-One-line install (opens the TUI on a terminal):
+Одна команда — открывает TUI-установщик:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
 ```
 
-Scripted one-liner:
+Скриптовый режим без TUI:
 
 ```bash
 bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)" -- --yes --no-tui
 ```
 
-From a local checkout:
+Только посмотреть план, ничего не меняя:
 
 ```bash
-# see what would happen
-bash install/install.sh --dry-run
-
-# TUI on a terminal
-bash install/install.sh
-
-# scripted
-bash install/install.sh --yes --no-tui --profile vt16
-
-# update / rollback / uninstall
-bash install/install.sh --update --yes --no-tui
-bash install/install.sh --rollback
-bash install/install.sh --uninstall --yes
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)" -- --dry-run
 ```
 
-Profiles: `vt16`, `kmscon`, `truecolor`. They are stored as preferences for
-now; the rice will consume them later.
+Локально из репозитория:
 
-## Licence
+```bash
+bash install/install.sh --dry-run
+bash install/install.sh            # TUI
+bash install/install.sh --yes --no-tui
+```
 
-AGPL-3.0. See [LICENSE](LICENSE) and [CREDITS.md](CREDITS.md).
+## Что установщик делает сейчас
+
+- Проверяет окружение: что запуск не от root, есть ли `python3` и `tar`;
+  предупреждает, если ОС не Arch Linux, и если нет `tmux`, `fish` или `git`.
+- Создаёт версионное дерево `~/.local/share/tty-btw`.
+- Делает снапшот исходников в `versions/<версия>-<коммит>`.
+- Переключает симлинки `current` и `previous`.
+- Создаёт `~/.config/tty-btw/settings.json` и сохраняет выбранные
+  профиль, раскладку клавиатуры и режим логина.
+- Раскладывает `bin/*`, `config/tmux/tty-btw.conf` и
+  `config/fish/conf.d/tty-btw.fish`, если они появятся в репозитории.
+- Умеет обновляться, откатываться и удаляться с бэкапом настроек.
+
+## Чего установщик не делает
+
+- **Не устанавливает пакеты.** Ни `pacman`, ни другие менеджеры не
+  вызываются. Список зависимостей появится отдельно и будет ставиться
+  только по явному решению.
+- Не трогает `/etc`, systemd и менеджер входа.
+- Не настраивает `greetd` — режим логина пока только сохраняется как
+  предпочтение.
+- Не включает Wayland/X11-приложения и не добавляет GUI-зависимости.
+
+## Профили
+
+Профиль определяет, как райз будет работать с цветом и шрифтами:
+
+| Профиль | Для чего |
+| --- | --- |
+| `vt16` | обычная консоль ядра (Linux VT), 16 ANSI-цветов, максимум совместимости |
+| `kmscon` | userspace-консоль с truecolor, Nerd Font и мышью, но всё ещё без Wayland/X11 |
+| `truecolor` | текущий терминал или SSH с поддержкой 24-битного цвета |
+
+Сейчас профиль только сохраняется в `settings.json`; сам райз начнёт его
+использовать, когда появится палитра и конфиги приложений.
+
+## Документация
+
+- [docs/configuration.md](docs/configuration.md) — полный разбор
+  конфигурации: все пути, настройки, флаги установщика, жизненный цикл
+  версий и план конфигов райза.
+
+## Лицензия
+
+AGPL-3.0. См. [LICENSE](LICENSE) и [CREDITS.md](CREDITS.md).
