@@ -79,7 +79,7 @@ if status is-interactive
 
         # tty-btw-16 contains these glyphs (Terminus + Nerd Font).
         echo ""
-        echo -s $c_frame "╭─" $c_icon "\uf303  " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
+        echo -s $c_frame "╭─" $c_icon "  " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
         echo -n -s $c_frame "╰─" $c_arrow "▸ " $c_reset
     end
 end
