@@ -114,6 +114,14 @@ with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
     if [ "$tui_status" -ne 0 ]; then
         exit "$tui_status"
     fi
+    if [ "$action" = "reboot" ]; then
+        printf '\nRebooting...\n'
+        if command -v systemctl >/dev/null 2>&1; then
+            sudo systemctl reboot
+        else
+            sudo reboot
+        fi
+    fi
     if [ "$action" = "exit" ]; then
         exit 0
     fi

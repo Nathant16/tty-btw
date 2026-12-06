@@ -136,7 +136,7 @@
       "additional_pkgs_title": "=== Select additional packages ===",
       "ask_reboot": "Do you want to restart? [y/n] ",
       "btn_exit": "Exit to shell",
-      "btn_restart": "Restart now",
+      "btn_restart": "Reboot now",
       "btn_return_menu": "Back to menu",
       "buy_coffee": "If you enjoy this project, consider buying me a coffee!",
       "complete_additional": "Additional pkgs",

@@ -46,6 +46,9 @@ bash install/install.sh
 bash install/install.sh --yes --no-tui
 ```
 
+После установки TUI показывает Summary с кнопками **Reboot now** и
+**Exit to shell**. Reboot перезагружает систему через systemd.
+
 ## Что делает установщик
 
 - Ставит пакеты из `packages/base.txt`: `kmscon`, `tmux`, `fish`, TUI-утилиты

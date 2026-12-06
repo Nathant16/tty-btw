@@ -2337,7 +2337,9 @@ class InstallerTUI:
         return self.render_centered_block(lines, block_w, self.render_key_hints(hints))
 
     def complete_buttons(self):
-        btns = [("exit", self.t("installer.ui.btn_exit"), "primary")]
+        btns = [("exit", self.t("installer.ui.btn_exit"), "accent")]
+        if not self.state.preview and self.run_mode != "uninstall":
+            btns.append(("reboot", self.t("installer.ui.btn_restart"), "primary"))
         if self.state.preview:
             btns.append(("menu", self.t("installer.ui.btn_return_menu"), "subtle"))
         return btns
