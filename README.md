@@ -51,8 +51,10 @@ bash install/install.sh --yes --no-tui
 - Ставит пакеты из `packages/base.txt`: `kmscon`, `tmux`, `fish`, TUI-утилиты
   и JetBrainsMono Nerd Font.
 - Проверяет, что запуск не от root; предупреждает, если ОС не Arch.
-- Настраивает `/etc/kmscon/kmscon.conf` (шрифт, размер, XKB-раскладка) с
-  бэкапом.
+- Настраивает `/etc/kmscon/kmscon.conf` (шрифт, размер, XKB-раскладка,
+  палитра) с бэкапом.
+- Ставит стилизованный `/etc/issue`: цветной логотип tty-btw на экране
+  входа kmscon, старый файл — в `issue.tty-btw.bak`.
 - Делает `fish` логин-шеллом пользователя.
 - Отключает `getty@tty1`, включает `kmsconvt@tty1`; если был включён
   `greetd` от старой версии — отключает его.

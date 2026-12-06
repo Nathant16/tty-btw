@@ -8,6 +8,7 @@ trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/bin" "$TMP/etc/kmscon"
 : > "$TMP/kmsconvt@.service"
 printf 'font-name=Old Font\nfont-size=12\n' > "$TMP/etc/kmscon/kmscon.conf"
+printf 'original issue\n' > "$TMP/etc/issue"
 
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/kmscon"
 cat > "$TMP/bin/systemctl" <<'EOF'
@@ -34,6 +35,8 @@ export PATH="$TMP/bin:$PATH"
 export SYSTEMCTL_LOG="$TMP/systemctl.log"
 export TTY_BTW_KMS_DIR="$TMP/etc/kmscon"
 export TTY_BTW_KMS_SERVICE="$TMP/kmsconvt@.service"
+export TTY_BTW_ISSUE="$TMP/etc/issue"
+export TTY_BTW_ISSUE_SRC="$ROOT/config/issue"
 export TTY_BTW_KEYBOARD_LAYOUT="us,ru"
 export TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
 export TTY_BTW_SKIP_SHELL=1
@@ -51,6 +54,8 @@ grep -qx 'font-name=Old Font' "$TTY_BTW_KMS_DIR/kmscon.conf.tty-btw.bak"
 grep -q '^disable getty@tty1.service$' "$SYSTEMCTL_LOG"
 grep -q '^enable kmsconvt@tty1.service$' "$SYSTEMCTL_LOG"
 grep -q '^disable greetd.service$' "$SYSTEMCTL_LOG"
+grep -qx 'original issue' "$TMP/etc/issue.tty-btw.bak"
+grep -q 'terminal-first rice' "$TMP/etc/issue"
 
 NO_SYSTEM=1
 system_configure_console | grep -q 'skipping /etc'

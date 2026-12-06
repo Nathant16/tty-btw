@@ -34,6 +34,8 @@ kmscon (tty1, Nerd Font)
 | `~/.local/bin/tty-btw` | ссылка на launcher |
 | `/etc/kmscon/kmscon.conf` | конфиг kmscon |
 | `/etc/kmscon/kmscon.conf.tty-btw.bak` | бэкап старого конфига |
+| `/etc/issue` | цветной логотип на экране входа kmscon |
+| `/etc/issue.tty-btw.bak` | бэкап старого issue |
 
 Установщик пишет в XDG-каталоги и в `/etc/kmscon`; других системных файлов
 по умолчанию не трогает. `--no-system` пропускает системные изменения.
@@ -73,10 +75,14 @@ mouse
 sb-size=10000
 ```
 
+Экран входа оформлен через `/etc/issue`: крупный цветной логотип tty-btw
+выводится перед `login:`.
+
 Установщик:
 
 - ставит `kmscon`, `fontconfig` и `ttf-jetbrains-mono-nerd`;
-- сохраняет старый конфиг в `kmscon.conf.tty-btw.bak`;
+- сохраняет старый конфиг в `kmscon.conf.tty-btw.bak` и старый issue в
+  `issue.tty-btw.bak`;
 - отключает `getty@tty1` и включает `kmsconvt@tty1`;
 - если был включён старый `greetd`, отключает его;
 - меняет логин-шелл пользователя на `fish`.
@@ -149,8 +155,8 @@ SSH и обычные терминалы остаются интерактивн
 
 1. `prepare` — каталоги.
 2. `packages` — `packages/base.txt` через `pacman -T` и `pacman -S --needed`.
-3. `system` — `/etc/kmscon/kmscon.conf`, fish login shell, `kmsconvt@tty1`,
-   отключение getty/greetd.
+3. `system` — `/etc/kmscon/kmscon.conf`, `/etc/issue`, fish login shell,
+   `kmsconvt@tty1`, отключение getty/greetd.
 4. `check` — python3/tar/tmux/fish/git.
 5. `snapshot` — копия репозитория в `versions/<id>`.
 6. `deploy` — `current`/`previous`, `bin/*`, tmux/fish-конфиги, settings.

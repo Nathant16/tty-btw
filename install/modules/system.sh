@@ -12,6 +12,9 @@ KMS_FONT_SIZE="${TTY_BTW_KMS_FONT_SIZE:-16}"
 KMS_LAYOUT="${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
 KMS_TOGGLE="${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
 KMS_SERVICE_FILE="${TTY_BTW_KMS_SERVICE:-/usr/lib/systemd/system/kmsconvt@.service}"
+ISSUE_FILE="${TTY_BTW_ISSUE:-/etc/issue}"
+ISSUE_BACKUP="${ISSUE_FILE}.tty-btw.bak"
+ISSUE_SOURCE="${TTY_BTW_ISSUE_SRC:-${SOURCE_ROOT:-.}/config/issue}"
 
 system_sudo() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -57,6 +60,25 @@ xkb-layout=$KMS_LAYOUT
 xkb-options=$(system_xkb_option)
 mouse
 sb-size=10000
+palette=custom
+palette-background=12,12,18
+palette-foreground=220,220,230
+palette-black=24,24,30
+palette-dark-grey=90,90,105
+palette-light-grey=190,190,205
+palette-white=235,235,245
+palette-red=255,100,110
+palette-light-red=255,130,140
+palette-green=150,220,150
+palette-light-green=180,240,180
+palette-yellow=235,205,130
+palette-light-yellow=255,225,150
+palette-blue=120,165,255
+palette-light-blue=150,190,255
+palette-magenta=220,150,255
+palette-light-magenta=240,180,255
+palette-cyan=110,215,225
+palette-light-cyan=140,240,250
 EOF
 }
 
@@ -92,6 +114,17 @@ system_configure_console() {
     rm -f "$tmp"
     printf '[ OK ] wrote %s\n' "$KMS_CONF"
 
+    if [ -f "$ISSUE_SOURCE" ]; then
+        if [ -f "$ISSUE_FILE" ] && [ ! -f "$ISSUE_BACKUP" ]; then
+            system_sudo cp -a "$ISSUE_FILE" "$ISSUE_BACKUP"
+            printf '[ OK ] backed up %s\n' "$ISSUE_BACKUP"
+        fi
+        if ! cmp -s "$ISSUE_SOURCE" "$ISSUE_FILE"; then
+            system_sudo install -Dm644 "$ISSUE_SOURCE" "$ISSUE_FILE"
+            printf '[ OK ] wrote %s\n' "$ISSUE_FILE"
+        fi
+    fi
+
     # fish is the login shell; kmscon starts it after /bin/login.
     local fish_bin user_name current_shell
     fish_bin="$(command -v fish || true)"
@@ -122,6 +155,7 @@ system_plan_console() {
         return 0
     fi
     printf '  console:  kmscon  font=%s %spx  layout=%s\n' "$KMS_FONT" "$KMS_FONT_SIZE" "$KMS_LAYOUT"
+    printf '            issue:  %s\n' "$ISSUE_FILE"
     if command -v kmscon >/dev/null 2>&1; then
         printf '            kmscon installed\n'
     else
