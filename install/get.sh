@@ -2,7 +2,7 @@
 set -e
 
 # Bootstrap entry point for a one-line install:
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+#   bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)"
 
 main() {
     local slug="${TTY_BTW_REPO_SLUG:-Nathant16/tty-btw}"
@@ -10,7 +10,7 @@ main() {
     local dir
     dir="$(mktemp -d)"
     trap 'rm -rf "$dir"' EXIT
-    curl -fsSL "https://raw.githubusercontent.com/${slug}/${branch}/install/install.sh" -o "$dir/install.sh"
+    curl -fsSL "https://github.com/${slug}/raw/${branch}/install/install.sh" -o "$dir/install.sh"
     if [ -t 0 ]; then
         bash "$dir/install.sh" "$@"
     elif (exec </dev/tty) 2>/dev/null; then

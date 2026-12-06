@@ -14,19 +14,19 @@ TTY-first райз для Arch Linux: `tmux` — это композитор, а
 Одна команда — открывает TUI-установщик:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)"
 ```
 
 Скриптовый режим без TUI:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)" -- --yes --no-tui
+bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)" -- --yes --no-tui
 ```
 
 Только посмотреть план, ничего не меняя:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)" -- --dry-run
+bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)" -- --dry-run
 ```
 
 Локально из репозитория:
@@ -35,6 +35,13 @@ bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/i
 bash install/install.sh --dry-run
 bash install/install.sh            # TUI
 bash install/install.sh --yes --no-tui
+```
+
+Если установщик пишет, что исходники неполные или не хватает модуля,
+удалите управляемый клон и запустите команду снова:
+
+```bash
+rm -rf ~/.cache/tty-btw/source
 ```
 
 ## Что установщик делает сейчас

@@ -4,7 +4,7 @@ set -euo pipefail
 
 # tty-btw installer
 #
-#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+#   bash -c "$(curl -fsSL https://github.com/Nathant16/tty-btw/raw/main/install/get.sh)"
 #
 # The installer is Arch-first but never installs packages. It builds a
 # versioned tree under ~/.local/share/tty-btw, deploys user configs and
