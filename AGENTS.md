@@ -72,9 +72,10 @@ Roadmap:
   ```
 - OS: Arch Linux, hostname `archlinux`.
 - Current state: `greetd` + `tuigreet` enabled on VT1; tty-btw `0.2.0`
-  with the minimal payload is installed; greetd launches
+  (`0.2.0-547ac2d`) with the minimal payload is installed; greetd launches
   `~/.local/share/tty-btw/current/bin/tty-btw`; `tmux` and `fish` are
-  installed; `kmscon` is not installed.
+  installed; `/etc/vconsole.conf` sets `FONT=ter-132n` with
+  `vconsole.conf.tty-btw.bak`; `kmscon` is not installed.
 - The launcher was tested on the laptop with `TERM=linux` and
   `TERM=xterm-256color`; tmux starts, the config loads, and the prefix is
   `C-a`.
