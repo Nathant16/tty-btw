@@ -1,400 +1,258 @@
 #!/usr/bin/env bash
 
-set -e
+set -euo pipefail
 
-setterm -blank 0 -powerdown 0 2>/dev/null || true
-printf '\033[9;0]' 2>/dev/null || true
+# tty-btw installer
+#
+#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+#
+# The installer is Arch-first but never installs packages. It builds a
+# versioned tree under ~/.local/share/tty-btw, deploys user configs and
+# leaves packages and the login manager alone.
 
-SELF_UPDATE_MODE=false
-STAGED_ID=""
+SELF_DIR=""
+if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
+    SELF_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+fi
+INSTALL_DIR="${SELF_DIR:-}"
+PROJECT_ROOT="$(dirname "${INSTALL_DIR:-/nonexistent}")"
+REPO_SLUG="${TTY_BTW_REPO_SLUG:-Nathant16/tty-btw}"
+
+PREFIX="${TTY_BTW_PREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/tty-btw}"
+CONFIG_DIR="${TTY_BTW_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw}"
+STATE_DIR="${TTY_BTW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/tty-btw}"
+CACHE_DIR="${TTY_BTW_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/tty-btw}"
+BIN_DIR="${TTY_BTW_BIN_DIR:-$HOME/.local/bin}"
+VERSIONS="$PREFIX/versions"
+
+SOURCE_ROOT=""
+TARGET_VERSION=""
+TARGET_COMMIT=""
+OLD_VERSION=""
+OLD_COMMIT=""
+SNAPSHOT_ID=""
+SNAPSHOT_DIR=""
+ROOT=""
+
+ASSUME_YES=0
+NO_TUI=0
+FORCE_TUI=0
+DRY_RUN=0
+NONINTERACTIVE=0
+ACTION="install"
+ARG_COUNT=$#
+PROFILE_ARG=""
+KEYBOARD_LAYOUT_ARG=""
+KEYBOARD_TOGGLE_ARG=""
+LOGIN_MANAGER_ARG=""
+
+usage() {
+    cat <<'USAGE'
+tty-btw installer
+
+  (no args)             start the TUI installer when on a terminal
+  --yes, -y             do not ask for confirmation
+  --no-tui              never start the TUI
+  --tui                 force the TUI even with options
+  --dry-run             print the plan and change nothing
+  --profile NAME        vt16 | kmscon | truecolor (default: vt16)
+  --keyboard LAYOUT     console layout, e.g. us,ru
+  --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
+  --login MODE          none | greetd (stored only; no system change)
+  --prefix PATH         install tree (default: ~/.local/share/tty-btw)
+  --update              refresh the managed checkout and reinstall
+  --reinstall           reinstall the current source
+  --rollback            switch to the previous snapshot
+  --uninstall           remove tty-btw, keep a settings backup
+  --doctor              check the installed tree and report
+  -h, --help            this help
+
+The installer does not install or remove packages.
+USAGE
+}
+
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --self-update)
-            SELF_UPDATE_MODE=true
-            shift
-            ;;
-        --staged)
-            STAGED_ID="${2:-}"
-            shift 2
-            ;;
-        *)
-            shift
-            ;;
+        --yes|-y) ASSUME_YES=1; shift ;;
+        --no-tui) NO_TUI=1; shift ;;
+        --tui) FORCE_TUI=1; shift ;;
+        --dry-run) DRY_RUN=1; NO_TUI=1; shift ;;
+        --profile) PROFILE_ARG="${2:?--profile needs a value}"; shift 2 ;;
+        --keyboard) KEYBOARD_LAYOUT_ARG="${2:?--keyboard needs a value}"; shift 2 ;;
+        --keyboard-toggle) KEYBOARD_TOGGLE_ARG="${2:?--keyboard-toggle needs a value}"; shift 2 ;;
+        --login) LOGIN_MANAGER_ARG="${2:?--login needs a value}"; shift 2 ;;
+        --prefix) PREFIX="${2:?--prefix needs a value}"; VERSIONS="$PREFIX/versions"; shift 2 ;;
+        --update) ACTION="update"; shift ;;
+        --reinstall) ACTION="reinstall"; shift ;;
+        --rollback) ACTION="rollback"; NO_TUI=1; shift ;;
+        --uninstall) ACTION="uninstall"; NO_TUI=1; shift ;;
+        --doctor) ACTION="doctor"; NO_TUI=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) printf 'unknown option: %s (try --help)\n' "$1" >&2; exit 2 ;;
     esac
 done
 
-RAW_SLUG="${REPO_SLUG:-Nathant16/Selion-dots}"
-REPO_SLUG="$(printf '%s' "$RAW_SLUG" | tr -d '\r\n\t ' | sed 's/[^a-zA-Z0-9_\/-]//g')"
-CACHE_BASE="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-installer"
-export REPO_SLUG
-export SERPANTINUM_INSTALLER=1
-if [ "${SUDO_PROMPT:-}" = "[serpantinum-sudo] " ]; then
-    unset SUDO_PROMPT
-fi
-unset SERP_FAILED_PKGS_FILE OLD_VERSION TARGET_VERSION OLD_COMMIT TARGET_COMMIT
+export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
 
-if [ -n "${BASH_SOURCE[0]}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
-    INSTALL_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
-    PROJECT_ROOT="$(dirname "$INSTALL_DIR")"
-else
-    INSTALL_DIR=""
-    PROJECT_ROOT=""
-fi
+# ---------------------------------------------------------------------------
+# source discovery
 
-if [[ -z "$PROJECT_ROOT" || ! -f "$PROJECT_ROOT/install/modules/deps.sh" || ! -d "$PROJECT_ROOT/src" ]]; then
-    if ! command -v git &>/dev/null; then
-        if [ -n "${OS_RELEASE_FILE+x}" ]; then
-            _os_release="$OS_RELEASE_FILE"
-        elif [ -f /etc/os-release ]; then
-            _os_release="/etc/os-release"
-        elif [ -f /usr/lib/os-release ]; then
-            _os_release="/usr/lib/os-release"
-        else
-            _os_release=""
-        fi
-        _os_id=""
-        _os_like=""
-        if [ -n "$_os_release" ] && [ -f "$_os_release" ]; then
-            while IFS= read -r _line || [ -n "$_line" ]; do
-                _line="${_line%$'\r'}"
-                _line="${_line#"${_line%%[![:space:]]*}"}"
-                case "$_line" in
-                    ID=*|ID_LIKE=*)
-                        _key="${_line%%=*}"
-                        _val="${_line#*=}"
-                        _val="${_val%"${_val##*[![:space:]]}"}"
-                        if [ "${#_val}" -ge 2 ] && { { [ "${_val:0:1}" = '"' ] && [ "${_val: -1}" = '"' ]; } || { [ "${_val:0:1}" = "'" ] && [ "${_val: -1}" = "'" ]; }; }; then
-                            _val="${_val:1:${#_val}-2}"
-                        fi
-                        if [ "$_key" = "ID" ]; then
-                            _os_id="$_val"
-                        else
-                            _os_like="$_val"
-                        fi
-                        ;;
-                esac
-            done < "$_os_release"
-        fi
-        OS_IDS=" ${_os_id,,} ${_os_like,,} "
-        if [[ "$OS_IDS" == *" fedora "* ]] && command -v dnf &>/dev/null; then
-            sudo dnf install -y git
-        elif [[ "$OS_IDS" == *" void "* ]] && command -v xbps-install &>/dev/null; then
-            sudo xbps-install -Suy xbps || true
-            sudo xbps-install -Sy git
-        elif [[ "$OS_IDS" == *" gentoo "* || "$OS_IDS" == *" funtoo "* || "$OS_IDS" == *" calculate "* || "$OS_IDS" == *" redcore "* ]] && command -v emerge &>/dev/null; then
-            sudo emerge --ask=n --noreplace --quiet-build=y dev-vcs/git
-        elif command -v pacman &>/dev/null; then
-            sudo pacman -Sy --noconfirm --needed git
-        elif command -v dnf &>/dev/null; then
-            sudo dnf install -y git
-        elif command -v xbps-install &>/dev/null; then
-            sudo xbps-install -Suy xbps || true
-            sudo xbps-install -Sy git
-        elif command -v emerge &>/dev/null; then
-            sudo emerge --ask=n --noreplace --quiet-build=y dev-vcs/git
-        fi
-    fi
-    if [ ! -d "$CACHE_BASE/.git" ]; then
-        rm -rf "$CACHE_BASE"
-        mkdir -p "$CACHE_BASE"
-        git -c http.version=HTTP/1.1 clone --depth 1 "https://github.com/${REPO_SLUG}.git" "$CACHE_BASE"
-    else
-        git -C "$CACHE_BASE" remote set-url origin "https://github.com/${REPO_SLUG}.git" 2>/dev/null || true
-        git -C "$CACHE_BASE" -c http.version=HTTP/1.1 fetch --depth 1 origin 2>/dev/null || true
-        git -C "$CACHE_BASE" reset --hard origin/HEAD 2>/dev/null || git -C "$CACHE_BASE" reset --hard origin/main 2>/dev/null || git -C "$CACHE_BASE" reset --hard origin/master 2>/dev/null || true
-    fi
-    INSTALL_DIR="$CACHE_BASE/install"
-    PROJECT_ROOT="$CACHE_BASE"
-fi
-
-export SERPANTINUM_DIR="$PROJECT_ROOT/src"
-export I18N_DIR="$PROJECT_ROOT/src/assets/languages"
-
-MODULES_DIR="$INSTALL_DIR/modules"
-
-source "$PROJECT_ROOT/src/scripts/i18n.sh"
-source "$MODULES_DIR/os_release.sh"
-source "$MODULES_DIR/pm.sh"
-source "$MODULES_DIR/deps.sh"
-source "$MODULES_DIR/ski.sh"
-source "$MODULES_DIR/daemons.sh"
-source "$MODULES_DIR/audio.sh"
-source "$MODULES_DIR/gamma.sh"
-source "$MODULES_DIR/core.sh"
-source "$MODULES_DIR/state.sh"
-source "$MODULES_DIR/migrate.sh"
-source "$MODULES_DIR/deploy.sh"
-source "$MODULES_DIR/version.sh"
-source "$MODULES_DIR/config.sh"
-source "$MODULES_DIR/service.sh"
-source "$MODULES_DIR/ui.sh"
-source "$MODULES_DIR/uninstall.sh"
-
-TELEMETRY_ID=$(get_telemetry_id)
-ENABLE_TELEMETRY=$(get_telemetry_enabled)
-OPT_SDDM=$(get_saved_preference OPT_SDDM "$OPT_SDDM")
-SDDM_WAYLAND=$(get_saved_preference SDDM_WAYLAND "$SDDM_WAYLAND")
-INSTALL_FULL_WALLPAPERS=$(get_saved_preference INSTALL_FULL_WALLPAPERS "${INSTALL_FULL_WALLPAPERS:-true}")
-KEYBOARD_LAYOUT=$(get_saved_preference KEYBOARD_LAYOUT "${KEYBOARD_LAYOUT:-us,ru}")
-KEYBOARD_TOGGLE=$(get_saved_preference KEYBOARD_TOGGLE "${KEYBOARD_TOGGLE:-alt_shift}")
-OPT_FAST_REPOS=$(get_saved_preference OPT_FAST_REPOS "${OPT_FAST_REPOS:-false}")
-export KEYBOARD_LAYOUT
-export KEYBOARD_TOGGLE
-export OPT_FAST_REPOS
-
-run_self_update_system_steps() {
-    local staged_root="$PROJECT_ROOT"
-    local base_dir
-    base_dir="$(dirname "$(dirname "$staged_root")")"
-    local state_dir="${QS_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum}"
-    local update_state_dir="$state_dir/update"
-    mkdir -p "$update_state_dir"
-
-    local saved_comps=""
-    if [ -f "$state_dir/version" ]; then
-        saved_comps="$(awk -F= '/^SELECTED_COMPOSITORS=/{gsub(/"/, "", $2); print $2}' "$state_dir/version" 2>/dev/null || true)"
-    fi
-    SELECTED_COMPOSITORS=()
-    if [ -n "$saved_comps" ]; then
-        read -r -a SELECTED_COMPOSITORS <<< "$saved_comps"
-    fi
-    INSTALL_STATE="current"
-    IS_REINSTALL=false
-    FAILED_PKGS=()
-
-    if [ "${SERPANTINUM_SELF_UPDATE_TEST_HOOK:-}" != "" ] && [ -f "$SERPANTINUM_SELF_UPDATE_TEST_HOOK" ]; then
-        source "$SERPANTINUM_SELF_UPDATE_TEST_HOOK"
+locate_source() {
+    if [ -n "$INSTALL_DIR" ] && [ -f "$INSTALL_DIR/modules/deploy.sh" ] && [ -f "$INSTALL_DIR/modules/step_runner.sh" ]; then
+        SOURCE_ROOT="$PROJECT_ROOT"
+        return 0
     fi
 
-    echo -e "\e[36m[ INFO ]\e[0m $(t "installer.self_update.sudo_prompt")"
-    if ! sudo -v; then
-        echo -e "\e[31m[ FAILED ]\e[0m $(t "installer.self_update.sudo_cancelled")" >&2
-        exit 4
-    fi
-
-    local keepalive_pid=""
-    if [ "${SERPANTINUM_SKIP_SUDO_KEEPALIVE:-0}" != "1" ]; then
-        (
-            while true; do
-                sleep 45
-                sudo -n -v 2>/dev/null || exit 0
-            done
-        ) &
-        keepalive_pid=$!
-        trap '[ -n "$keepalive_pid" ] && kill "$keepalive_pid" 2>/dev/null || true' EXIT
-    fi
-
-    exec 8>"$update_state_dir/lock"
-    if ! flock -w 600 8; then
-        echo -e "\e[31m[ FAILED ]\e[0m $(t "installer.self_update.lock_failed")" >&2
-        exit 1
-    fi
-
-    record_self_update_error() {
-        local code="$1" msg="$2"
-        python3 - "$update_state_dir/status.json" "$code" "$msg" <<'PY'
-import json, sys
-from datetime import datetime, timezone
-from pathlib import Path
-p = Path(sys.argv[1])
-data = {}
-if p.is_file():
-    try:
-        data = json.loads(p.read_text(encoding="utf-8"))
-    except ValueError:
-        data = {}
-data["state"] = "error"
-data["error_code"] = sys.argv[2]
-data["error_message"] = sys.argv[3]
-data["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-p.parent.mkdir(parents=True, exist_ok=True)
-tmp = p.with_suffix(".tmp")
-tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-tmp.replace(p)
-PY
-    }
-
-    echo -e "\e[36m[ INFO ]\e[0m $(t "installer.steps.deps")"
-    if ! install_dependencies "current" "false" "${SELECTED_COMPOSITORS[@]}"; then
-        record_self_update_error "system_step" "install_dependencies failed"
-        exit 1
-    fi
-
-    if ! ensure_quickshell_version; then
-        record_self_update_error "system_step" "ensure_quickshell_version failed"
-        exit 1
-    fi
-
-    local req_ski="" cur_ski=""
-    if [ -f "$staged_root/install/requirements.json" ]; then
-        req_ski="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("ski", ""))' "$staged_root/install/requirements.json" 2>/dev/null || true)"
-    fi
-    cur_ski="$(ski_installed_version)"
-    if [ -n "$req_ski" ]; then
-        if [ -z "$cur_ski" ] || [ "$(printf '%s\n%s\n' "$req_ski" "$cur_ski" | sort -V | head -n 1)" != "$req_ski" ]; then
-            install_ski
-        fi
-    fi
-
-    local libexec_dir="$staged_root/libexec"
-    mkdir -p "$libexec_dir"
-    if [ ! -f "$libexec_dir/serpantinum-audio" ]; then
-        local audio_pin audio_json audio_work
-        audio_pin="$(pinned_daemon_version audio "$staged_root")"
-        audio_work="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-audio.XXXXXX")"
-        if [ -n "$audio_pin" ] && audio_json="$(audio_release_json "v$audio_pin")" && audio_build_from_source "$audio_json" "$audio_work" "$libexec_dir"; then
-            rm -rf "$audio_work"
-        else
-            rm -rf "$audio_work"
-            record_self_update_error "build_failed" "failed to build serpantinum-audio from source"
+    local managed="$CACHE_DIR/source"
+    if [ ! -d "$managed/.git" ]; then
+        command -v git >/dev/null 2>&1 || {
+            printf 'git is required to fetch tty-btw\n' >&2
             exit 1
-        fi
-    fi
-    if [ ! -f "$libexec_dir/serpantinum-core" ]; then
-        echo -e "\e[31m[ FAILED ]\e[0m $(t "installer.core.unsupported_arch")" >&2
-        record_self_update_error "unsupported_arch" "serpantinum-core has no prebuilt binary for $(uname -m)"
-        exit 1
-    fi
-    if [ ! -f "$libexec_dir/serpantinum-gamma" ]; then
-        echo -e "\e[31m[ FAILED ]\e[0m $(t "installer.gamma.unsupported_arch")" >&2
-        record_self_update_error "unsupported_arch" "serpantinum-gamma has no prebuilt binary for $(uname -m)"
-        exit 1
-    fi
-
-    if [ "$OPT_SDDM" = true ]; then
-        if ! setup_sddm "$staged_root" "current" "false"; then
-            record_self_update_error "system_step" "setup_sddm failed"
+        }
+        printf 'fetching https://github.com/%s\n' "$REPO_SLUG"
+        rm -rf "$managed"
+        mkdir -p "$(dirname "$managed")"
+        git clone --depth 1 "https://github.com/$REPO_SLUG.git" "$managed" >&2 || {
+            printf 'could not clone %s\n' "$REPO_SLUG" >&2
             exit 1
-        fi
+        }
     fi
-
-    if ! setup_services; then
-        record_self_update_error "system_step" "setup_services failed"
-        exit 1
-    fi
-
-    if ! setup_pam_service; then
-        record_self_update_error "system_step" "setup_pam_service failed"
-        exit 1
-    fi
-
-    if ! python3 -I "$staged_root/src/scripts/update/engine.py" migrations --scope system --tree "$staged_root" --base "$base_dir" --state "$state_dir"; then
-        record_self_update_error "migration" "system migration failed"
-        exit 1
-    fi
-
-    if [ ${#FAILED_PKGS[@]} -gt 0 ]; then
-        record_self_update_error "system_step" "failed packages: ${FAILED_PKGS[*]}"
-        exit 1
-    fi
-
-    local new_sys_rev
-    new_sys_rev="$(get_system_rev "$staged_root")"
-    python3 -I - "$staged_root/src/scripts/update" "$state_dir/version" "$new_sys_rev" <<'PY'
-import sys
-from pathlib import Path
-sys.path.insert(0, sys.argv[1])
-from activation import update_version_state_file
-update_version_state_file(Path(sys.argv[2]), system_rev=int(sys.argv[3]))
-PY
-    echo -e "\e[32m[ OK ]\e[0m $(t "installer.self_update.system_done")"
-    exit 0
+    SOURCE_ROOT="$managed"
+    INSTALL_DIR="$SOURCE_ROOT/install"
+    TTY_BTW_MANAGED_SOURCE=1
 }
 
-if [ "$SELF_UPDATE_MODE" = true ]; then
-    run_self_update_system_steps
+refresh_source() {
+    [ "${TTY_BTW_MANAGED_SOURCE:-0}" = "1" ] || return 0
+    say "Refreshing the managed checkout"
+    git -C "$SOURCE_ROOT" fetch --depth 1 origin main
+    git -C "$SOURCE_ROOT" reset --hard FETCH_HEAD
+}
+
+locate_source
+
+PROJECT_ROOT="$SOURCE_ROOT"
+INSTALL_DIR="$SOURCE_ROOT/install"
+MODULES_DIR="$INSTALL_DIR/modules"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/os_release.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/state.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/version.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/config.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/deploy.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/uninstall.sh"
+# shellcheck source=/dev/null
+source "$MODULES_DIR/ui.sh"
+
+if [ "$ACTION" = "update" ]; then
+    refresh_source
 fi
 
-mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}"
-export SERPANTINUM_STAGE_LIBEXEC_DIR="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-libexec.XXXXXX")"
-trap '[ -n "${SERPANTINUM_STAGE_LIBEXEC_DIR:-}" ] && rm -rf "$SERPANTINUM_STAGE_LIBEXEC_DIR" 2>/dev/null || true' EXIT
+export SOURCE_ROOT PROJECT_ROOT INSTALL_DIR MODULES_DIR
 
-check_supported_os
-bootstrap_installer_deps
+# ---------------------------------------------------------------------------
+# environment and preferences
 
-INSTALL_STATE=$(detect_install_state)
-OLD_VERSION=$(get_installed_version)
-TARGET_VERSION=$(get_target_version "$PROJECT_ROOT" "$REPO_SLUG")
-TARGET_COMMIT=$(get_target_commit "$PROJECT_ROOT" "$REPO_SLUG")
-OLD_COMMIT=$(get_installed_commit)
+USER_NAME="$(id -un 2>/dev/null || printf '%s' "${USER:-user}")"
+OS_NAME="$(os_release_get PRETTY_NAME 2>/dev/null || true)"
+[ -n "$OS_NAME" ] || OS_NAME="$(os_release_get NAME 2>/dev/null || true)"
+[ -n "$OS_NAME" ] || OS_NAME="Linux"
+CPU_INFO="$(awk -F: '/model name/{gsub(/^[ \t]+|[ \t]+$/, "", $2); print $2; exit}' /proc/cpuinfo 2>/dev/null || true)"
+[ -n "$CPU_INFO" ] || CPU_INFO="unknown CPU"
+GPU_INFO="$(lspci -nn 2>/dev/null | awk -F': ' '/VGA|3D|Display/{print $2; exit}' || true)"
+[ -n "$GPU_INFO" ] || GPU_INFO="unknown GPU"
 
-init_compositor_detection
-run_installer_ui
+if [ "$ACTION" != "uninstall" ] && [ "$ACTION" != "doctor" ] && [ "$DRY_RUN" -eq 0 ]; then
+    mkdir -p "$CONFIG_DIR" "$STATE_DIR" "$CACHE_DIR"
+    settings_init
+fi
 
-if [ "${TUI_HANDLED:-false}" = true ]; then
+TTY_BTW_PROFILE="${PROFILE_ARG:-$(settings_get profile vt16)}"
+TTY_BTW_KEYBOARD_LAYOUT="${KEYBOARD_LAYOUT_ARG:-$(settings_get keyboard.layout us,ru)}"
+TTY_BTW_KEYBOARD_TOGGLE="${KEYBOARD_TOGGLE_ARG:-$(settings_get keyboard.toggle alt_shift)}"
+TTY_BTW_LOGIN_MANAGER="${LOGIN_MANAGER_ARG:-$(settings_get login.manager none)}"
+export TTY_BTW_PROFILE TTY_BTW_KEYBOARD_LAYOUT TTY_BTW_KEYBOARD_TOGGLE TTY_BTW_LOGIN_MANAGER
+
+TARGET_VERSION="$(source_version "$SOURCE_ROOT")"
+TARGET_COMMIT="$(source_commit "$SOURCE_ROOT")"
+OLD_VERSION="$(get_installed_version)"
+OLD_COMMIT="$(get_installed_commit)"
+INSTALL_STATE="$(detect_install_state)"
+TUI_HANDLED=false
+
+# ---------------------------------------------------------------------------
+# actions
+
+if [ "$ACTION" = "uninstall" ]; then
+    if [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
+        printf 'Remove tty-btw from %s? Settings are backed up. [y/N] ' "$PREFIX"
+        answer=""
+        read -r answer || true
+        case "$answer" in
+            [yY]*) ;;
+            *) die "cancelled" ;;
+        esac
+    fi
+    uninstall_tty_btw
     exit 0
 fi
 
-if [ "$DO_UNINSTALL" = true ]; then
-    uninstall_serpantinum "$PROJECT_ROOT"
+if [ "$ACTION" = "rollback" ]; then
+    current_rel="$(readlink "$PREFIX/current" 2>/dev/null || true)"
+    previous_rel="$(readlink "$PREFIX/previous" 2>/dev/null || true)"
+    [ -n "$previous_rel" ] || die "no previous snapshot to roll back to"
+    [ -d "$PREFIX/$previous_rel" ] || die "previous snapshot is missing: $previous_rel"
+    ln -sfn "$previous_rel" "$PREFIX/current"
+    ln -sfn "$current_rel" "$PREFIX/previous"
+    ROOT="$(readlink -f "$PREFIX/current")"
+    SNAPSHOT_ID="$(snapshot_meta_get "$ROOT" id "$(basename "$previous_rel")")"
+    TARGET_VERSION="$(snapshot_meta_get "$ROOT" version "$(source_version "$ROOT")")"
+    TARGET_COMMIT="$(snapshot_meta_get "$ROOT" commit "$(source_commit "$ROOT")")"
+    SNAPSHOT_DIR="$ROOT"
+    deploy_files "$ROOT"
+    write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
+    say "Rolled back to $SNAPSHOT_ID"
     exit 0
 fi
 
-if [ "$ENABLE_TELEMETRY" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
-    bash "$MODULES_DIR/telemetry.sh" --mode init --version "$TARGET_VERSION" --id "$TELEMETRY_ID" --enabled "$ENABLE_TELEMETRY"
+if [ "$ACTION" = "doctor" ]; then
+    doctor_report
+    exit 0
 fi
 
-# Maintain background sudo authentication keep-alive so sudo never expires during build/install
-echo -e "\n\e[36m[ INFO ]\e[0m Requesting administrative privileges..."
-sudo -v
-(
-    while true; do
-        sudo -n true 2>/dev/null || exit 0
-        sleep 45
-    done
-) &
-SUDO_KEEP_ALIVE_PID=$!
-trap 'kill $SUDO_KEEP_ALIVE_PID 2>/dev/null || true' EXIT INT TERM
-
-if [ "$OPT_FAST_REPOS" = true ]; then
-    pm_optimize_repos
+if [ "$FORCE_TUI" -eq 1 ] && [ "$NO_TUI" -eq 0 ]; then
+    run_installer_ui
+elif [ "$ARG_COUNT" -eq 0 ] && [ "$NO_TUI" -eq 0 ]; then
+    run_installer_ui
+else
+    NONINTERACTIVE=1
 fi
 
-TARGET_VERSION=$(get_target_version "$PROJECT_ROOT" "$REPO_SLUG")
-TARGET_COMMIT=$(get_target_commit "$PROJECT_ROOT" "$REPO_SLUG")
-
-# Always backup managed configs unconditionally to ~/Update/Backups/<date>/.config
-backup_managed_configs "${SELECTED_COMPOSITORS[@]}"
-
-if [[ "$INSTALL_STATE" == "legacy" ]]; then
-    migrate_legacy "${SELECTED_COMPOSITORS[@]}"
+if [ "$TUI_HANDLED" = true ]; then
+    exit 0
 fi
 
-install_dependencies "$INSTALL_STATE" "$IS_REINSTALL" "${SELECTED_COMPOSITORS[@]}"
-install_additional_packages "${SELECTED_ADDITIONAL_PKGS[@]}"
-if [[ "$INSTALL_STATE" == "current" && "$IS_REINSTALL" != "true" ]]; then
-    python3 -I "$PROJECT_ROOT/src/scripts/update/engine.py" migrations --scope system --tree "$PROJECT_ROOT" || FAILED_PKGS+=("migrations")
-fi
-install_ski
-install_audio_daemon
-install_gamma_daemon
-install_core_daemon
-
-deploy_package "$PROJECT_ROOT" "$OLD_COMMIT" "$TARGET_COMMIT" "$IS_REINSTALL" "$INSTALL_STATE" "${SELECTED_COMPOSITORS[@]}"
-install_wallpapers "$INSTALL_FULL_WALLPAPERS"
-
-WALLPAPER_DIR=$(get_wallpaper_dir)
-init_serpantinum_config "$PROJECT_ROOT" "$WALLPAPER_DIR" "$INSTALL_STATE" "$IS_REINSTALL"
-configure_ski_defaults
-
-setup_services
-setup_hibernation
-hand_over_from_easyeffects
-hand_over_from_cliphist
-setup_sddm "$PROJECT_ROOT" "$INSTALL_STATE" "$IS_REINSTALL"
-FINAL_SYS_REV=""
-if [ ${#FAILED_PKGS[@]} -eq 0 ]; then
-    FINAL_SYS_REV="$(get_system_rev "$PROJECT_ROOT")"
-fi
-write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$TELEMETRY_ID" "$ENABLE_TELEMETRY" "${SELECTED_COMPOSITORS[*]}" "$OPT_SDDM" "$SDDM_WAYLAND" "$INSTALL_FULL_WALLPAPERS" "$FINAL_SYS_REV" "$KEYBOARD_LAYOUT" "$KEYBOARD_TOGGLE" "$OPT_FAST_REPOS"
-restart_serpantinumd_if_running "$HOME/.local/share/serpantinum"
-
-if [[ "$INSTALL_STATE" == "legacy" || "$INSTALL_STATE" == "fresh" || "$IS_REINSTALL" == true ]]; then
-    rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum/first_launch.done" "$HOME/.local/state/serpantinum/first_launch.done" "$HOME/.local/state/quickshell/first_launch.done"
+if [ "$DRY_RUN" -eq 1 ]; then
+    print_plan
+    exit 0
 fi
 
-if [ "$ENABLE_TELEMETRY" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
-    bash "$MODULES_DIR/telemetry.sh" --mode done --version "$TARGET_VERSION" --old-version "$OLD_VERSION" --install-state "$INSTALL_STATE" --compositor "${SELECTED_COMPOSITORS[*]}" --id "$TELEMETRY_ID" --enabled "$ENABLE_TELEMETRY" --failed "${FAILED_PKGS[*]}" --method installer
+if ! confirm_install; then
+    die "cancelled"
 fi
 
-draw_completion_screen "$TARGET_VERSION" "$TARGET_COMMIT"
+# ---------------------------------------------------------------------------
+# scripted install
+
+prepare_dirs
+check_environment || die "environment check failed"
+create_snapshot
+activate_snapshot
+deploy_files "$ROOT"
+write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
+draw_completion_screen

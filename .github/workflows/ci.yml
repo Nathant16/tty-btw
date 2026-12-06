@@ -20,5 +20,15 @@ jobs:
         run: |
           python3 -m py_compile \
             install/tui.py \
-            install/logo_pixel.py \
-            install/release_manifest.py
+            install/logo_pixel.py
+      - name: Installer smoke test
+        env:
+          HOME: ${{ runner.temp }}/btw-home
+        run: |
+          mkdir -p "$HOME/.config" "$HOME/.local/state" "$HOME/.cache" "$HOME/.local/bin"
+          bash install/install.sh --yes --no-tui
+          test -f "$HOME/.local/state/tty-btw/version"
+          test -f "$HOME/.config/tty-btw/settings.json"
+          test -L "$HOME/.local/share/tty-btw/current"
+          bash install/install.sh --uninstall --yes
+          test ! -e "$HOME/.local/share/tty-btw"

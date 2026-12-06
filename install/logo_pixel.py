@@ -592,7 +592,7 @@ def _wait_key():
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Render the Serpantinum pixel art logo in the terminal.")
+    parser = argparse.ArgumentParser(description="Render the tty-btw pixel art logo in the terminal.")
     parser.add_argument("--palette", choices=tuple(PALETTES.keys()), default="lavender")
     parser.add_argument("--depth", type=int, choices=(0, 4, 8, 24), default=None)
     parser.add_argument("--raw", action="store_true")

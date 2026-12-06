@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 set -e
 
+# Bootstrap entry point for a one-line install:
+#   bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+
 main() {
-    local slug="${REPO_SLUG:-Nathant16/Selion-dots}"
-    local branch="${SERPANTINUM_BRANCH:-master}"
+    local slug="${TTY_BTW_REPO_SLUG:-Nathant16/tty-btw}"
+    local branch="${TTY_BTW_BRANCH:-main}"
     local dir
     dir="$(mktemp -d)"
     trap 'rm -rf "$dir"' EXIT

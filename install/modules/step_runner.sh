@@ -1,153 +1,94 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-set -e
+# One step per process. The TUI runs this file with the step id as $1 and
+# the install preferences in the environment.
 
-STEP="${1:-}"
-if [ -z "$STEP" ]; then
-    exit 1
-fi
-
-MODULES_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+MODULES_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 INSTALL_DIR="$(dirname "$MODULES_DIR")"
 PROJECT_ROOT="${PROJECT_ROOT:-$(dirname "$INSTALL_DIR")}"
+SOURCE_ROOT="${SOURCE_ROOT:-${TTY_BTW_SOURCE_ROOT:-$PROJECT_ROOT}}"
 
-export SERPANTINUM_DIR="${SERPANTINUM_DIR:-$PROJECT_ROOT/src}"
-export I18N_DIR="${I18N_DIR:-$PROJECT_ROOT/src/assets/languages}"
-export SERPANTINUM_INSTALLER=1
+PREFIX="${TTY_BTW_PREFIX:-${XDG_DATA_HOME:-$HOME/.local/share}/tty-btw}"
+CONFIG_DIR="${TTY_BTW_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw}"
+STATE_DIR="${TTY_BTW_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/tty-btw}"
+CACHE_DIR="${TTY_BTW_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/tty-btw}"
+BIN_DIR="${TTY_BTW_BIN_DIR:-$HOME/.local/bin}"
+VERSIONS="$PREFIX/versions"
+RUN_STATE="$CACHE_DIR/run.env"
 
-source "$PROJECT_ROOT/src/scripts/i18n.sh"
+export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS SOURCE_ROOT
+export TTY_BTW_PROFILE="${TTY_BTW_PROFILE:-vt16}"
+export TTY_BTW_KEYBOARD_LAYOUT="${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
+export TTY_BTW_KEYBOARD_TOGGLE="${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
+export TTY_BTW_LOGIN_MANAGER="${TTY_BTW_LOGIN_MANAGER:-none}"
+
 source "$MODULES_DIR/os_release.sh"
-source "$MODULES_DIR/pm.sh"
-source "$MODULES_DIR/deps.sh"
-source "$MODULES_DIR/ski.sh"
-source "$MODULES_DIR/daemons.sh"
-source "$MODULES_DIR/audio.sh"
-source "$MODULES_DIR/gamma.sh"
-source "$MODULES_DIR/core.sh"
 source "$MODULES_DIR/state.sh"
-source "$MODULES_DIR/migrate.sh"
-source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/version.sh"
 source "$MODULES_DIR/config.sh"
-source "$MODULES_DIR/service.sh"
+source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/uninstall.sh"
 
-SELECTED_COMPOSITORS=()
-if [ -n "${SELECTED_COMPOSITORS_STR:-}" ]; then
-    read -r -a SELECTED_COMPOSITORS <<< "$SELECTED_COMPOSITORS_STR"
-fi
-
-SELECTED_ADDITIONAL_PKGS=()
-if [ -n "${SELECTED_ADDITIONAL_PKGS_STR:-}" ]; then
-    read -r -a SELECTED_ADDITIONAL_PKGS <<< "$SELECTED_ADDITIONAL_PKGS_STR"
-fi
-
-export KEYBOARD_LAYOUT="${KEYBOARD_LAYOUT:-us,ru}"
-export KEYBOARD_TOGGLE="${KEYBOARD_TOGGLE:-alt_shift}"
-export OPT_FAST_REPOS="${OPT_FAST_REPOS:-false}"
-
-FAILED_PKGS=()
-if [ -n "${SERP_FAILED_PKGS_FILE:-}" ] && [ -f "$SERP_FAILED_PKGS_FILE" ]; then
-    while IFS= read -r line; do
-        [ -n "$line" ] && FAILED_PKGS+=("$line")
-    done < "$SERP_FAILED_PKGS_FILE"
-fi
-
-save_failed_pkgs() {
-    if [ -n "${SERP_FAILED_PKGS_FILE:-}" ] && [ -d "$(dirname "$SERP_FAILED_PKGS_FILE")" ]; then
-        printf '%s\n' "${FAILED_PKGS[@]}" > "$SERP_FAILED_PKGS_FILE"
+load_run_state() {
+    if [ -f "$RUN_STATE" ]; then
+        # shellcheck disable=SC1090
+        source "$RUN_STATE"
     fi
 }
-trap save_failed_pkgs EXIT
 
-case "$STEP" in
+save_run_state() {
+    mkdir -p "$CACHE_DIR"
+    cat > "$RUN_STATE" <<EOF
+SNAPSHOT_ID="$SNAPSHOT_ID"
+SNAPSHOT_DIR="$SNAPSHOT_DIR"
+ROOT="$ROOT"
+TARGET_VERSION="$TARGET_VERSION"
+TARGET_COMMIT="$TARGET_COMMIT"
+EOF
+}
+
+step="${1:-}"
+case "$step" in
     prepare)
-        TARGET_VERSION="$(get_target_version "$PROJECT_ROOT" "$REPO_SLUG")"
-        TARGET_COMMIT="$(get_target_commit "$PROJECT_ROOT" "$REPO_SLUG")"
-        if [ "${ENABLE_TELEMETRY:-false}" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
-            bash "$MODULES_DIR/telemetry.sh" --mode init --version "$TARGET_VERSION" --id "$TELEMETRY_ID" --enabled "$ENABLE_TELEMETRY"
-        fi
-        printf '[ OK ] %s (%s)\n' "$TARGET_VERSION" "$TARGET_COMMIT"
+        prepare_dirs
         ;;
-    migrate)
-        migrate_legacy "${SELECTED_COMPOSITORS[@]}"
-        printf '[ OK ] %s\n' "$(t "installer.steps.migrate")"
+    check)
+        check_environment
         ;;
-    backup)
-        backup_compositors "${SELECTED_COMPOSITORS[@]}"
-        printf '[ OK ] %s\n' "$(t "installer.steps.backup")"
-        ;;
-    deps)
-        if [ "${OPT_FAST_REPOS:-false}" = true ]; then
-            pm_optimize_repos
-        fi
-        install_dependencies "$INSTALL_STATE" "$IS_REINSTALL" "${SELECTED_COMPOSITORS[@]}"
-        install_additional_packages "${SELECTED_ADDITIONAL_PKGS[@]}"
-        if [[ "$INSTALL_STATE" == "current" && "$IS_REINSTALL" != "true" ]]; then
-            python3 -I "$PROJECT_ROOT/src/scripts/update/engine.py" migrations --scope system --tree "$PROJECT_ROOT" || FAILED_PKGS+=("migrations")
-        fi
-        ;;
-    ski)
-        install_ski
-        ;;
-    audio)
-        install_audio_daemon
-        ;;
-    gamma)
-        install_gamma_daemon
-        ;;
-    core)
-        install_core_daemon
+    snapshot)
+        prepare_dirs >/dev/null
+        create_snapshot
+        save_run_state
         ;;
     deploy)
-        deploy_package "$PROJECT_ROOT" "$OLD_COMMIT" "$TARGET_COMMIT" "$IS_REINSTALL" "$INSTALL_STATE" "${SELECTED_COMPOSITORS[@]}"
-        printf '[ OK ] %s\n' "$(t "installer.steps.deploy")"
-        ;;
-    sddm)
-        setup_sddm "$PROJECT_ROOT" "$INSTALL_STATE" "$IS_REINSTALL"
-        ;;
-    wallpapers)
-        install_wallpapers "$INSTALL_FULL_WALLPAPERS"
-        ;;
-    config)
-        WALLPAPER_DIR="$(get_wallpaper_dir)"
-        init_serpantinum_config "$PROJECT_ROOT" "$WALLPAPER_DIR" "$INSTALL_STATE" "$IS_REINSTALL"
-        configure_ski_defaults
-        setup_services
-        setup_hibernation
-        hand_over_from_easyeffects
-        hand_over_from_cliphist
-        printf '[ OK ] %s\n' "$(t "installer.steps.config")"
+        load_run_state
+        if [ -z "${SNAPSHOT_ID:-}" ]; then
+            printf '[ FAILED ] no snapshot in %s\n' "$RUN_STATE" >&2
+            exit 1
+        fi
+        activate_snapshot
+        deploy_files "$ROOT"
         ;;
     finalize)
-        local_sys_rev=""
-        if [ ${#FAILED_PKGS[@]} -eq 0 ]; then
-            local_sys_rev="$(get_system_rev "$PROJECT_ROOT")"
-        fi
-        write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$TELEMETRY_ID" "$ENABLE_TELEMETRY" "${SELECTED_COMPOSITORS[*]}" "$OPT_SDDM" "$SDDM_WAYLAND" "$INSTALL_FULL_WALLPAPERS" "$local_sys_rev" "${KEYBOARD_LAYOUT:-us,ru}" "${KEYBOARD_TOGGLE:-alt_shift}" "${OPT_FAST_REPOS:-false}"
-        if [[ "$INSTALL_STATE" == "legacy" || "$INSTALL_STATE" == "fresh" || "$IS_REINSTALL" == true ]]; then
-            rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum/first_launch.done" "$HOME/.local/state/serpantinum/first_launch.done" "$HOME/.local/state/quickshell/first_launch.done"
-        fi
-        if [ "${ENABLE_TELEMETRY:-false}" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
-            bash "$MODULES_DIR/telemetry.sh" --mode done --version "$TARGET_VERSION" --old-version "$OLD_VERSION" --install-state "$INSTALL_STATE" --compositor "${SELECTED_COMPOSITORS[*]}" --id "$TELEMETRY_ID" --enabled "$ENABLE_TELEMETRY" --failed "${FAILED_PKGS[*]}" --method installer
-        fi
-        if [ -n "${SERPANTINUM_STAGE_LIBEXEC_DIR:-}" ] && [ -d "$SERPANTINUM_STAGE_LIBEXEC_DIR" ]; then
-            rm -rf "$SERPANTINUM_STAGE_LIBEXEC_DIR"
-        fi
-        restart_serpantinumd_if_running "$HOME/.local/share/serpantinum"
-        printf '[ OK ] %s\n' "$(t "installer.steps.finalize")"
+        load_run_state
+        write_version_state \
+            "${TARGET_VERSION:-$(source_version "$SOURCE_ROOT")}" \
+            "${TARGET_COMMIT:-$(source_commit "$SOURCE_ROOT")}" \
+            "${SNAPSHOT_ID:-}"
+        printf '[ OK ] saved %s/version\n' "$STATE_DIR"
         ;;
     uninstall_stop)
-        uninstall_stop_daemons
+        uninstall_stop
         ;;
     uninstall_reset)
-        uninstall_reset_defaults "$PROJECT_ROOT"
+        uninstall_reset
         ;;
     uninstall_remove)
-        uninstall_remove_files "$PROJECT_ROOT"
+        uninstall_remove
         ;;
     *)
-        printf 'Unknown installer step: %s\n' "$STEP" >&2
-        exit 1
+        printf '[ FAILED ] unknown step: %s\n' "$step" >&2
+        exit 2
         ;;
 esac

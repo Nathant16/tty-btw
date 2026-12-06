@@ -50,31 +50,26 @@ ANSI_RE = re.compile(r"\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-?]*[ -/]*[@-~]|
 WP_PROGRESS_RE = re.compile(r"(\d+)%\s*\((\d+)/(\d+)\)")
 MISSING_COUNT_RE = re.compile(r"\b(\d+)\s+missing\b", re.IGNORECASE)
 INSTALLING_PKG_RE = re.compile(r"(?:^::\s*|Installing\s+)([a-zA-Z0-9_.+-]+)")
-SUDO_PROMPT_MARKER = "[serpantinum-sudo] "
+SUDO_PROMPT_MARKER = "[tty-btw-sudo] "
 PROMPT_RE = re.compile(r"(?:\[[yYnN]/[yYnN]\]|\(y/n\)|password[^:]*:\s*|import[^?]*\?\s*|proceed[^?]*\?\s*|:\s*$|\?\s*$)", re.IGNORECASE)
 
 SPINNER_FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 
 WORDMARK_6 = (
-    "███████╗███████╗██╗     ██╗ ██████╗ ███╗   ██╗",
-    "██╔════╝██╔════╝██║     ██║██╔═══██╗████╗  ██║",
-    "███████╗█████╗  ██║     ██║██║   ██║██╔██╗ ██║",
-    "╚════██║██╔══╝  ██║     ██║██║   ██║██║╚██╗██║",
-    "███████║███████╗███████╗██║╚██████╔╝██║ ╚████║",
-    "╚══════╝╚══════╝╚══════╝╚═╝ ╚═════╝ ╚═╝  ╚═══╝",
+    "  ▀█▀ ▀█▀ ▀▄▀   █▄▄ ▀█▀ █ █",
+    "   █   █  █ █   █▄█  █  ▀▄▀",
+    "   ▀   ▀  ▀ ▀   ▀▀▀  ▀   ▀",
 )
 
 WORDMARK_5 = WORDMARK_6
 
 WORDMARK_3 = (
-    "▄████ █████ ██    ██ ▄████▄ ██▄  ██",
-    "▀▀██▄ ██▀▀  ██    ██ ██  ██ ██▀█ ██",
-    "████▀ █████ █████ ██ ▀████▀ ██  ▀██",
+    " ▀█▀ ▀█▀ ▀▄▀  █▄▄ ▀█▀ █ █",
+    "  ▀   ▀  ▀ ▀  ▀▀▀  ▀   ▀",
 )
 
 WORDMARK_2 = (
-    "█▀▀ █▀▀ █░░ █ █▀█ █▄░█",
-    "▀▀█ ██▄ █▄▄ █ █▄█ █░▀█",
+    "▀█▀ ▀█▀ ▀▄▀  █▄▄ ▀█▀ █ █",
 )
 
 COMPOSITORS = (
@@ -95,91 +90,12 @@ KEYBOARD_TOGGLES = (
 
 KEYBOARD_LAYOUTS = ("us,ru", "us", "us,ua", "us,by", "us,kz", "us,de")
 
-DEFAULT_REQUIRED_PKGS = (
-    "kitty", "btop", "zbar", "tesseract", "tesseract-data-eng",
-    "wl-clipboard", "qt6-multimedia",
-    "jq", "ddcutil", "curl",
-    "bluez", "bluez-utils", "networkmanager", "matugen",
-    "pipewire", "wireplumber", "pipewire-pulse", "pipewire-alsa", "libpulse", "rtkit", "python", "python-pillow", "fprintd",
-    "imagemagick", "file",
-    "ffmpeg", "fastfetch", "quickshell", "loupe",
-    "grim", "playerctl", "satty", "xdg-desktop-portal", "xdg-desktop-portal-gtk", "power-profiles-daemon", "qt6-wayland", "wlr-randr",
-    "qt6ct", "adwaita-icon-theme", "gpu-screen-recorder", "wf-recorder", "adw-gtk-theme",
-    "fish", "starship", "bat", "eza", "zoxide",
-    "ttf-jetbrains-mono", "ttf-jetbrains-mono-nerd", "ttf-dejavu", "ttf-liberation",
-    "noto-fonts", "noto-fonts-cjk", "noto-fonts-emoji",
-)
+# Package installation is deliberately not part of the tty-btw installer yet.
+DEFAULT_REQUIRED_PKGS = ()
+DEFAULT_ADDITIONAL_CATEGORIES = ()
 
-DEFAULT_ADDITIONAL_CATEGORIES = (
-    {
-        "id": "dev",
-        "title": "Development",
-        "items": [
-            {"pkg": "visual-studio-code-bin", "label": "Visual Studio Code (Microsoft official build)"},
-            {"pkg": "neovim", "label": "Neovim (Vim-fork focused on extensibility)"},
-            {"pkg": "zed", "label": "Zed Editor (High-performance Rust editor)"},
-            {"pkg": "lazygit", "label": "Lazygit (Terminal UI for Git)"},
-            {"pkg": "docker", "label": "Docker (Container application platform)"},
-            {"pkg": "docker-compose", "label": "Docker Compose"},
-            {"pkg": "postman-bin", "label": "Postman (API development platform)"},
-            {"pkg": "dbeaver", "label": "DBeaver (Universal database manager)"},
-            {"pkg": "github-cli", "label": "GitHub CLI (Command line tool for GitHub)"},
-            {"pkg": "nodejs", "label": "Node.js & npm (JavaScript runtime and package manager)"},
-            {"pkg": "rust", "label": "Rust toolchain"},
-        ],
-    },
-    {
-        "id": "social",
-        "title": "Social Media",
-        "items": [
-            {"pkg": "discord", "label": "Discord (Official chat client)"},
-            {"pkg": "vesktop-bin", "label": "Vesktop (Discord Wayland client with screenshare fixes)"},
-            {"pkg": "telegram-desktop", "label": "Telegram Desktop (Official client)"},
-            {"pkg": "ayugram-desktop-bin", "label": "AyuGram Desktop (Privacy-oriented Telegram client)"},
-        ],
-    },
-    {
-        "id": "browsers",
-        "title": "Web Browsers",
-        "items": [
-            {"pkg": "zen-browser-bin", "label": "Zen Browser (Firefox fork with vertical tabs)"},
-            {"pkg": "brave-bin", "label": "Brave Browser (Chromium privacy)"},
-            {"pkg": "firefox", "label": "Mozilla Firefox"},
-            {"pkg": "google-chrome", "label": "Google Chrome"},
-        ],
-    },
-    {
-        "id": "games",
-        "title": "Games",
-        "items": [
-            {"pkg": "steam", "label": "Steam (Official gaming client) [Recommended]"},
-            {"pkg": "gamemode", "label": "GameMode (Game performance optimization service) [Recommended]"},
-            {"pkg": "mangohud", "label": "MangoHud (Overlay for FPS, temperatures & hardware stats)"},
-            {"pkg": "portproton", "label": "PortProton (Windows games launcher & presets) [Recommended]"},
-            {"pkg": "prismlauncher", "label": "Prism Launcher (Custom Minecraft launcher with instance manager)"},
-        ],
-    },
-    {
-        "id": "office",
-        "title": "Office",
-        "items": [
-            {"pkg": "onlyoffice-bin", "label": "ONLYOFFICE Desktop (Collaborative office suite) [Recommended]"},
-            {"pkg": "libreoffice-fresh", "label": "LibreOffice Fresh (Comprehensive open-source office suite)"},
-            {"pkg": "wordcraft-bin", "label": "WordCraft (Native Microsoft Word alternative)"},
-            {"pkg": "gridcraft-bin", "label": "GridCraft (Native Microsoft Excel alternative)"},
-            {"pkg": "deckcraft-bin", "label": "DeckCraft (Native Microsoft PowerPoint alternative)"},
-        ],
-    },
-    {
-        "id": "media",
-        "title": "Media & Entertainment",
-        "items": [
-            {"pkg": "spotify", "label": "Spotify Music"},
-            {"pkg": "obsidian", "label": "Obsidian (Markdown notes & knowledge base)"},
-            {"pkg": "obs-studio", "label": "OBS Studio (Screen recorder & live streaming)"},
-        ],
-    },
-)
+PROFILES = ("vt16", "kmscon", "truecolor")
+LOGIN_MANAGERS = ("none", "greetd")
 
 
 def strip_ansi(text):
@@ -520,7 +436,7 @@ class I18n:
 
     def _detect_language(self):
         cfg_home = os.environ.get("XDG_CONFIG_HOME") or os.path.join(os.path.expanduser("~"), ".config")
-        settings_path = os.path.join(cfg_home, "serpantinum", "settings.json")
+        settings_path = os.path.join(cfg_home, "tty-btw", "settings.json")
         if os.path.isfile(settings_path):
             try:
                 with open(settings_path, "r", encoding="utf-8") as fh:
@@ -901,6 +817,9 @@ class InstallerState:
     sddm_pkgs: list
     sddm_needs_weston: bool
     package_installed: dict
+    prefix: str = ""
+    profile: str = "vt16"
+    login_manager: str = "none"
     keyboard_layout: str = "us,ru"
     keyboard_toggle: str = "alt_shift"
     opt_fast_repos: bool = False
@@ -946,7 +865,7 @@ class InstallerState:
 
 def build_preview_state(project_root, state_mode, auth_demo):
     version_file = os.path.join(project_root, "version.txt")
-    target_version = "2.9.1.32"
+    target_version = "0.1.0"
     if os.path.isfile(version_file):
         try:
             with open(version_file, "r", encoding="utf-8") as fh:
@@ -955,60 +874,47 @@ def build_preview_state(project_root, state_mode, auth_demo):
                     target_version = val
         except Exception:
             pass
-    required = list(DEFAULT_REQUIRED_PKGS)
-    simulated_missing = {"quickshell", "matugen", "satty", "gpu-screen-recorder", "adw-gtk-theme", "sddm"}
-    pkg_status = {pkg: (pkg not in simulated_missing) for pkg in required}
-    for comp in ("hyprland", "driftwm-bin", "niri", "sway", "mangowm", "umbriel"):
-        pkg_status[comp] = comp in ("hyprland", "driftwm-bin", "niri")
-    sddm_pkgs = ["sddm", "qt6-declarative", "qt6-svg"]
-    for pkg in sddm_pkgs:
-        pkg_status[pkg] = pkg != "sddm"
-    pkg_status["weston"] = False
-    user_name = os.environ.get("USER") or "selion"
+    user_name = os.environ.get("USER") or "user"
     return InstallerState(
         preview=True,
         auth_demo=auth_demo,
         project_root=project_root,
         modules_dir=os.path.join(project_root, "install", "modules"),
-        repo_slug=os.environ.get("REPO_SLUG", "Nathant16/Selion-dots"),
+        prefix=os.environ.get("TTY_BTW_PREFIX", os.path.join(os.path.expanduser("~"), ".local", "share", "tty-btw")),
+        repo_slug=os.environ.get("REPO_SLUG", "Nathant16/tty-btw"),
         install_state=state_mode,
-        old_version="2.9.1" if state_mode == "current" else "1.9.4",
+        old_version="0.0.9" if state_mode == "current" else "",
         target_version=target_version,
-        target_commit="9a311fd",
-        old_commit="6bf19be" if state_mode == "current" else "",
+        target_commit="local",
+        old_commit="aaaaaaa" if state_mode == "current" else "",
         user_name=user_name,
         os_name="Arch Linux (Preview)",
         cpu_info="AMD Ryzen 9 7950X 16-Core Processor",
         gpu_info="AMD Radeon RX 7900 XTX",
         telemetry_id="00000000-0000-0000-0000-000000000000",
-        enable_telemetry=True,
-        opt_sddm=True,
+        enable_telemetry=False,
+        opt_sddm=False,
         replace_dm=False,
-        sddm_wayland=True,
-        install_full_wallpapers=True,
-        selected_compositors=["hyprland"],
-        detected_compositor_label="hyprland",
+        sddm_wayland=False,
+        install_full_wallpapers=False,
+        selected_compositors=[],
+        detected_compositor_label="",
         multiple_compositors_detected=False,
         unsupported_compositor_detected=False,
-        current_dm="gdm",
-        compositor_installed={
-            "hyprland": True,
-            "driftwm": True,
-            "niri": True,
-            "sway": False,
-            "mango": False,
-            "umbriel": False,
-        },
-        required_pkgs=required,
+        current_dm="",
+        compositor_installed={},
+        required_pkgs=[],
         pm_extra_pkgs=[],
-        sddm_pkgs=sddm_pkgs,
+        sddm_pkgs=[],
         sddm_needs_weston=False,
-        package_installed=pkg_status,
+        package_installed={},
+        profile="vt16",
+        login_manager="none",
         keyboard_layout="us,ru",
         keyboard_toggle="alt_shift",
         opt_fast_repos=False,
         selected_additional_pkgs=[],
-        additional_pkg_categories=[dict(c) for c in DEFAULT_ADDITIONAL_CATEGORIES],
+        additional_pkg_categories=[],
     )
 
 
@@ -1020,10 +926,11 @@ def load_real_state(context_path):
         auth_demo=False,
         project_root=d["project_root"],
         modules_dir=d["modules_dir"],
-        repo_slug=d.get("repo_slug", "Nathant16/Selion-dots"),
+        prefix=d.get("prefix", ""),
+        repo_slug=d.get("repo_slug", "Nathant16/tty-btw"),
         install_state=d.get("install_state", "fresh"),
         old_version=d.get("old_version", ""),
-        target_version=d.get("target_version", "2.0.0"),
+        target_version=d.get("target_version", "0.1.0"),
         target_commit=d.get("target_commit", "unknown"),
         old_commit=d.get("old_commit", ""),
         user_name=d.get("user_name", ""),
@@ -1031,27 +938,29 @@ def load_real_state(context_path):
         cpu_info=d.get("cpu_info", ""),
         gpu_info=d.get("gpu_info", ""),
         telemetry_id=d.get("telemetry_id", ""),
-        enable_telemetry=bool(d.get("enable_telemetry", True)),
-        opt_sddm=bool(d.get("opt_sddm", True)),
+        enable_telemetry=bool(d.get("enable_telemetry", False)),
+        opt_sddm=bool(d.get("opt_sddm", False)),
         replace_dm=bool(d.get("replace_dm", False)),
         sddm_wayland=bool(d.get("sddm_wayland", False)),
-        install_full_wallpapers=bool(d.get("install_full_wallpapers", True)),
+        install_full_wallpapers=bool(d.get("install_full_wallpapers", False)),
         selected_compositors=list(d.get("selected_compositors", [])),
         detected_compositor_label=d.get("detected_compositor_label", ""),
         multiple_compositors_detected=bool(d.get("multiple_compositors_detected", False)),
         unsupported_compositor_detected=bool(d.get("unsupported_compositor_detected", False)),
         current_dm=d.get("current_dm", ""),
         compositor_installed=dict(d.get("compositor_installed", {})),
-        required_pkgs=list(d.get("required_pkgs", DEFAULT_REQUIRED_PKGS)),
+        required_pkgs=list(d.get("required_pkgs", [])),
         pm_extra_pkgs=list(d.get("pm_extra_pkgs", [])),
-        sddm_pkgs=list(d.get("sddm_pkgs", ["sddm", "qt6-declarative", "qt6-svg"])),
+        sddm_pkgs=list(d.get("sddm_pkgs", [])),
         sddm_needs_weston=bool(d.get("sddm_needs_weston", False)),
         package_installed=dict(d.get("package_installed", {})),
+        profile=str(d.get("profile", "vt16") or "vt16"),
+        login_manager=str(d.get("login_manager", "none") or "none"),
         keyboard_layout=str(d.get("keyboard_layout", "us,ru") or "us,ru"),
         keyboard_toggle=str(d.get("keyboard_toggle", "alt_shift") or "alt_shift"),
         opt_fast_repos=bool(d.get("opt_fast_repos", False)),
         selected_additional_pkgs=list(d.get("selected_additional_pkgs", [])),
-        additional_pkg_categories=list(d.get("additional_pkg_categories", DEFAULT_ADDITIONAL_CATEGORIES)),
+        additional_pkg_categories=list(d.get("additional_pkg_categories", [])),
     )
 
 
@@ -1065,94 +974,44 @@ class PreviewSimulator:
         if self.mode == "uninstall":
             return {
                 "uninstall_stop": [
-                    (0.20, "[ INFO ] Stopping serpantinumd...", -1, ""),
-                    (0.25, "[ INFO ] Stopping serpantinum-core, audio, and gamma daemons...", -1, ""),
-                    (0.20, "[ OK ] All Serpantinum services stopped.", -1, ""),
+                    (0.20, "[ INFO ] Stopping tty-btw helpers...", -1, ""),
+                    (0.20, "[ OK ] No services are installed by tty-btw.", -1, ""),
                 ],
                 "uninstall_reset": [
-                    (0.20, "[ INFO ] Restoring GTK, Qt, and Kitty theme configs...", -1, ""),
-                    (0.25, "[ INFO ] Resetting color-scheme and environment.d entries...", -1, ""),
-                    (0.20, "[ OK ] System defaults restored.", -1, ""),
+                    (0.20, "[ INFO ] Removing ~/.local/bin command links...", -1, ""),
+                    (0.20, "[ OK ] Command links removed.", -1, ""),
                 ],
                 "uninstall_remove": [
-                    (0.22, "[ INFO ] Removing /usr/local/bin/serpantinum links...", -1, ""),
-                    (0.24, "[ INFO ] Removing SDDM Material You theme and PAM rule...", -1, ""),
-                    (0.24, "[ INFO ] Cleaning ~/.local/share/serpantinum and cache...", -1, ""),
-                    (0.20, "[ OK ] Selion has been uninstalled.", -1, ""),
+                    (0.24, "[ INFO ] Backing up ~/.config/tty-btw...", 0.40, "settings"),
+                    (0.24, "[ INFO ] Removing the install tree, state and cache...", 0.80, "files"),
+                    (0.20, "[ OK ] tty-btw has been uninstalled.", 1.0, ""),
                 ],
             }
 
-        missing = [p for p in self.state.active_packages() if not self.state.package_installed.get(p, False)]
-        if not missing:
-            missing = ["quickshell", "matugen", "satty"]
-        dep_events = [(0.22, f"[ INFO ] Found {len(missing)} missing packages to install.", 0.05, "resolving")]
-        for idx, pkg in enumerate(missing, 1):
-            frac = 0.08 + (idx / (len(missing) + 1)) * 0.78
-            dep_events.append((0.28, f":: Installing {pkg} ({idx}/{len(missing)})...", frac, f"{pkg} ({idx}/{len(missing)})"))
-            dep_events.append((0.18, f"[ OK ] Successfully installed {pkg}", frac + 0.03, f"{pkg} ({idx}/{len(missing)})"))
-        dep_events.append((0.25, "[ INFO ] Downloading Iosevka Nerd Font...", 0.92, "Iosevka Nerd Font"))
-        dep_events.append((0.20, "[ OK ] Font cache and Qt icon theme configured.", 1.0, ""))
-
-        wp_total = 24 if self.state.install_full_wallpapers else 3
-        wp_events = [(0.24, "[ INFO ] Syncing Selion wallpapers repository...", 0.05, "syncing repo")]
-        step_inc = max(1, wp_total // 6)
-        for cur in range(step_inc, wp_total + 1, step_inc):
-            c = min(cur, wp_total)
-            wp_events.append((0.18, f"[ INFO ] Installing wallpapers ({c}/{wp_total})", c / wp_total, f"{c}/{wp_total}"))
-        if wp_total % step_inc != 0:
-            wp_events.append((0.15, f"[ INFO ] Installing wallpapers ({wp_total}/{wp_total})", 1.0, f"{wp_total}/{wp_total}"))
-
-        comps = ", ".join(self.state.selected_compositors) or "hyprland"
+        profile = self.state.profile or "vt16"
         return {
             "prepare": [
-                (0.25, "[ INFO ] Checking environment and release metadata...", -1, ""),
-                (0.20, f"[ OK ] Target release {self.state.target_version} ({self.state.target_commit}) verified.", -1, ""),
+                (0.25, "[ INFO ] Creating tty-btw directories...", -1, ""),
+                (0.20, f"[ OK ] Target release {self.state.target_version} ({self.state.target_commit}).", -1, ""),
             ],
-            "migrate": [
-                (0.25, "[ INFO ] Stopping legacy shell watchers...", -1, ""),
-                (0.30, f"[ OK ] Backed up legacy configs for {comps}.", -1, ""),
+            "check": [
+                (0.24, "[ INFO ] Checking python3 and tar...", 0.30, "python3"),
+                (0.22, f"[ INFO ] Profile: {profile}; packages are not touched.", 0.65, "profile"),
+                (0.20, "[ OK ] Environment check finished.", 1.0, ""),
             ],
-            "backup": [
-                (0.28, f"[ INFO ] Creating timestamped backup for {comps}...", -1, ""),
-                (0.20, "[ OK ] Existing compositor configurations preserved.", -1, ""),
-            ],
-            "deps": dep_events,
-            "ski": [
-                (0.28, "[ INFO ] Fetching latest Ski release archive...", 0.35, "downloading"),
-                (0.24, "[ INFO ] Verifying SHA256SUMS checksum...", 0.72, "verifying"),
-                (0.22, "[ OK ] Installed Ski 0.9.4", 1.0, ""),
-            ],
-            "audio": [
-                (0.26, "[ INFO ] Fetching serpantinum-audio prebuilt release...", 0.40, "downloading"),
-                (0.26, "[ OK ] Installed Serpantinum audio engine 0.4.2", 1.0, ""),
-            ],
-            "gamma": [
-                (0.24, "[ INFO ] Fetching serpantinum-gamma prebuilt release...", 0.45, "downloading"),
-                (0.22, "[ OK ] Installed Serpantinum blue light filter 0.3.1", 1.0, ""),
-            ],
-            "core": [
-                (0.24, "[ INFO ] Fetching serpantinum-core prebuilt release...", 0.45, "downloading"),
-                (0.22, "[ OK ] Installed Serpantinum core services 0.5.0", 1.0, ""),
+            "snapshot": [
+                (0.24, f"[ INFO ] Creating snapshot {self.state.target_version}-{self.state.target_commit}...", 0.30, "copying"),
+                (0.26, "[ INFO ] Writing .tty-btw.json metadata...", 0.75, "metadata"),
+                (0.20, "[ OK ] Snapshot ready.", 1.0, ""),
             ],
             "deploy": [
-                (0.24, "[ INFO ] Deploying shell binaries and Quickshell modules...", 0.35, "shell"),
-                (0.28, f"[ INFO ] Deploying compositor configs ({comps})...", 0.75, comps),
-                (0.20, "[ OK ] PAM service and CLI symlinks updated.", 1.0, ""),
-            ],
-            "sddm": [
-                (0.24, "[ INFO ] Installing Material You SDDM theme...", 0.40, "theme"),
-                (0.24, f"[ INFO ] Writing /etc/sddm.conf.d/10-material-you.conf ({'wayland' if self.state.sddm_wayland else 'x11'})...", 0.75, "config"),
-                (0.20, "[ OK ] SDDM Material You theme installed and service enabled.", 1.0, ""),
-            ],
-            "wallpapers": wp_events,
-            "config": [
-                (0.22, "[ INFO ] Merging ~/.config/serpantinum/settings.json...", 0.33, "settings"),
-                (0.24, "[ INFO ] Configuring Ski XDG portal and MIME defaults...", 0.66, "portals"),
-                (0.24, "[ OK ] PipeWire, NetworkManager, and power-profiles-daemon ready.", 1.0, ""),
+                (0.24, "[ INFO ] Activating current and previous links...", 0.30, "links"),
+                (0.24, "[ INFO ] Deploying command links and settings...", 0.70, "settings"),
+                (0.20, f"[ OK ] profile={profile} ready.", 1.0, ""),
             ],
             "finalize": [
-                (0.22, "[ INFO ] Writing version state metadata...", -1, ""),
-                (0.20, f"[ OK ] Selion {self.state.target_version} ready.", -1, ""),
+                (0.22, "[ INFO ] Writing version state...", -1, ""),
+                (0.20, f"[ OK ] tty-btw {self.state.target_version} installer scaffold ready.", -1, ""),
             ],
         }
 
@@ -1534,7 +1393,7 @@ class InstallerTUI:
         elif len(WORDMARK_2[0]) <= avail_w:
             wm_raw = WORDMARK_2
         else:
-            wm_raw = ("◆  S E L I O N  ◆",)
+            wm_raw = ("◆  T T Y - B T W  ◆",)
 
         wm_styled = [th.gradient(r, logo_stops, bold=True) for r in wm_raw]
         right_block = list(wm_styled)
@@ -1702,78 +1561,32 @@ class InstallerTUI:
             lines.append("")
 
         cfg_in = block_w - 2
-        active_pkgs = self.state.active_packages()
-        missing_count = sum(1 for p in active_pkgs if not self.state.package_installed.get(p, False))
-        pkg_meta = (
-            th.style(f"{self.t('installer.ui.pkg_count_short', count=len(active_pkgs))} · ", fg=th.c_subtext)
-            + (
-                th.style(self.t("installer.ui.status_missing_count", missing=missing_count), fg=th.c_warn, bold=True)
-                if missing_count > 0
-                else th.style(self.t("installer.ui.status_all_installed"), fg=th.c_success)
-            )
-        )
-
-        if self.state.selected_compositors:
-            comp_names = ", ".join(
-                dict(COMPOSITORS).get(c, c.title()) for c in self.state.selected_compositors
-            )
-            comp_meta = th.style(comp_names, fg=th.c_success, bold=True)
-        else:
-            comp_meta = th.style(f"! {self.t('installer.ui.status_none_selected')}", fg=th.c_danger, bold=True)
-
-        if self.state.opt_sddm:
-            backend = self.t("installer.ui.status_wayland") if self.state.sddm_wayland else self.t("installer.ui.status_x11")
-            sddm_meta = th.style(f"● {self.t('installer.ui.status_enabled')}", fg=th.c_success, bold=True) + th.style(f" · {backend}", fg=th.c_subtext)
-        else:
-            sddm_meta = th.style(f"○ {self.t('installer.ui.status_disabled')}", fg=th.c_muted)
-
-        add_cnt = len(self.state.selected_additional_pkgs)
-        if add_cnt > 0:
-            add_meta = th.style(f"● {self.t('installer.ui.status_selected_count', count=add_cnt)}", fg=th.c_success, bold=True)
-        else:
-            add_meta = th.style(f"○ {self.t('installer.ui.status_none_selected')}", fg=th.c_muted)
-
+        profile_labels = {
+            "vt16": self.t("installer.ui.profile_vt16"),
+            "kmscon": self.t("installer.ui.profile_kmscon"),
+            "truecolor": self.t("installer.ui.profile_truecolor"),
+        }
+        login_labels = {
+            "none": self.t("installer.ui.login_none"),
+            "greetd": self.t("installer.ui.login_greetd"),
+        }
+        profile = self.state.profile if self.state.profile in profile_labels else "vt16"
+        login = self.state.login_manager if self.state.login_manager in login_labels else "none"
+        profile_meta = th.style(f"◂ {profile_labels[profile]} ▸", fg=th.c_accent_hi, bold=True)
+        login_meta = th.style(f"◂ {login_labels[login]} ▸", fg=th.c_accent_hi, bold=True)
         kb_meta = (
             th.style(self.state.keyboard_layout, fg=th.c_accent_hi, bold=True)
             + th.style(f" · {self.format_keyboard_toggle_label()}", fg=th.c_subtext)
         )
+        pkg_meta = th.style(self.t("installer.ui.packages_manual"), fg=th.c_muted)
+        payload_meta = th.style(self.t("installer.ui.payload_installer_only"), fg=th.c_warn)
 
         config_rows = [
-            (self.t("installer.ui.packages_row"), pkg_meta, f"{self.t('installer.ui.action_inspect')} ›"),
-            (self.t("installer.ui.compositors_row"), comp_meta, f"{self.t('installer.ui.action_configure')} ›"),
-            (self.t("installer.ui.menu_sddm"), sddm_meta, f"{self.t('installer.ui.action_configure')} ›"),
-            (
-                self.t("installer.ui.menu_wallpapers"),
-                self.render_pill_toggle(
-                    self.state.install_full_wallpapers,
-                    self.t("installer.ui.status_full_pack"),
-                    self.t("installer.ui.status_random_pack"),
-                    focused=(self.main_focus_section == "config" and self.main_config_idx == 3),
-                ),
-                self.t("installer.ui.action_toggle"),
-            ),
-            (self.t("installer.ui.menu_additional_pkgs"), add_meta, f"{self.t('installer.ui.action_configure')} ›"),
-            (self.t("installer.ui.menu_keyboard"), kb_meta, f"{self.t('installer.ui.action_configure')} ›"),
-            (
-                self.t("installer.ui.menu_fast_mirrors"),
-                self.render_pill_toggle(
-                    self.state.opt_fast_repos,
-                    self.t("installer.ui.status_enabled"),
-                    self.t("installer.ui.status_disabled"),
-                    focused=(self.main_focus_section == "config" and self.main_config_idx == 6),
-                ),
-                self.t("installer.ui.action_toggle"),
-            ),
-            (
-                self.t("installer.ui.menu_telemetry"),
-                self.render_pill_toggle(
-                    self.state.enable_telemetry,
-                    self.t("installer.ui.status_enabled"),
-                    self.t("installer.ui.status_disabled"),
-                    focused=(self.main_focus_section == "config" and self.main_config_idx == 7),
-                ),
-                self.t("installer.ui.action_toggle"),
-            ),
+            (self.t("installer.ui.profile_row"), profile_meta, self.t("installer.ui.action_toggle")),
+            (self.t("installer.ui.menu_keyboard"), kb_meta, self.t("installer.ui.action_configure") + " ›"),
+            (self.t("installer.ui.login_row"), login_meta, self.t("installer.ui.action_toggle")),
+            (self.t("installer.ui.packages_row"), pkg_meta, "—"),
+            (self.t("installer.ui.payload_row"), payload_meta, "—"),
         ]
 
         post_cfg_h = (1 if (toast_txt or rows >= 35) else 0) + 1 + (1 if rows >= 37 else 0) + 1
@@ -2521,13 +2334,7 @@ class InstallerTUI:
         return self.render_centered_block(lines, block_w, self.render_key_hints(hints))
 
     def complete_buttons(self):
-        if self.run_mode == "uninstall":
-            btns = [("exit", self.t("installer.ui.btn_exit"), "primary")]
-        else:
-            btns = [
-                ("exit", self.t("installer.ui.btn_exit"), "accent"),
-                ("reboot", self.t("installer.ui.btn_restart"), "primary"),
-            ]
+        btns = [("exit", self.t("installer.ui.btn_exit"), "primary")]
         if self.state.preview:
             btns.append(("menu", self.t("installer.ui.btn_return_menu"), "subtle"))
         return btns
@@ -2582,30 +2389,26 @@ class InstallerTUI:
             if not compact:
                 card_lines.append("")
 
-            comps = ", ".join(dict(COMPOSITORS).get(c, c.title()) for c in self.state.selected_compositors) or "-"
-            sddm_s = (
-                f"{self.t('installer.ui.status_enabled')} ({self.t('installer.ui.status_wayland') if self.state.sddm_wayland else self.t('installer.ui.status_x11')})"
-                if self.state.opt_sddm
-                else self.t("installer.ui.status_disabled")
-            )
-            wp_s = self.t("installer.ui.status_full_pack") if self.state.install_full_wallpapers else self.t("installer.ui.status_random_pack")
+            profile_labels = {
+                "vt16": self.t("installer.ui.profile_vt16"),
+                "kmscon": self.t("installer.ui.profile_kmscon"),
+                "truecolor": self.t("installer.ui.profile_truecolor"),
+            }
+            login_labels = {
+                "none": self.t("installer.ui.login_none"),
+                "greetd": self.t("installer.ui.login_greetd"),
+            }
+            profile = profile_labels.get(self.state.profile, self.state.profile)
+            login = login_labels.get(self.state.login_manager, self.state.login_manager)
+            kb_s = f"{self.state.keyboard_layout} · {self.format_keyboard_toggle_label()}"
             summary_rows = [
                 (self.t("installer.ui.complete_version"), f"v{self.state.target_version} ({self.state.target_commit})"),
-                (self.t("installer.ui.complete_compositors"), comps),
-                (self.t("installer.ui.complete_sddm"), sddm_s),
-                (self.t("installer.ui.complete_wallpapers"), wp_s),
+                (self.t("installer.ui.complete_profile"), profile),
+                (self.t("installer.ui.complete_keyboard"), kb_s),
+                (self.t("installer.ui.complete_login"), login),
                 (self.t("installer.ui.complete_duration"), format_duration(self.run_total_duration).strip()),
             ]
-            if show_extra_summary:
-                add_cnt = len(self.state.selected_additional_pkgs)
-                add_s = self.t("installer.ui.status_selected_count", count=add_cnt) if add_cnt else self.t("installer.ui.status_none_selected")
-                kb_s = f"{self.state.keyboard_layout} · {self.format_keyboard_toggle_label()}"
-                mirror_s = self.t("installer.ui.status_enabled") if self.state.opt_fast_repos else self.t("installer.ui.status_disabled")
-                summary_rows.extend([
-                    (self.t("installer.ui.complete_keyboard"), kb_s),
-                    (self.t("installer.ui.complete_additional"), add_s),
-                    (self.t("installer.ui.complete_fast_mirrors"), mirror_s),
-                ])
+
             for k, v in summary_rows:
                 card_lines.append("  " + th.style(f"{k:<16}", fg=th.c_muted) + th.style(truncate_plain(v, inner_w - 20), fg=th.c_text))
 
@@ -2689,60 +2492,23 @@ class InstallerTUI:
                 StepItem("uninstall_reset", self.t("installer.steps.uninstall_reset"), weight=1.0),
                 StepItem("uninstall_remove", self.t("installer.steps.uninstall_remove"), weight=2.0),
             ]
-        steps = [StepItem("prepare", self.t("installer.steps.prepare"), weight=0.6)]
-        if self.state.install_state == "legacy":
-            steps.append(StepItem("migrate", self.t("installer.steps.migrate"), weight=1.0))
-        else:
-            steps.append(StepItem("backup", self.t("installer.steps.backup"), weight=0.8))
-        steps.extend([
-            StepItem("deps", self.t("installer.steps.deps"), weight=4.5),
-            StepItem("ski", self.t("installer.steps.ski"), weight=1.2),
-            StepItem("audio", self.t("installer.steps.audio"), weight=1.2),
-            StepItem("gamma", self.t("installer.steps.gamma"), weight=1.0),
-            StepItem("core", self.t("installer.steps.core"), weight=1.0),
+        return [
+            StepItem("prepare", self.t("installer.steps.prepare"), weight=0.6),
+            StepItem("check", self.t("installer.steps.check"), weight=1.0),
+            StepItem("snapshot", self.t("installer.steps.snapshot"), weight=2.0),
             StepItem("deploy", self.t("installer.steps.deploy"), weight=1.5),
-            StepItem(
-                "sddm",
-                self.t("installer.steps.sddm"),
-                status="pending" if self.state.opt_sddm else "skipped",
-                weight=1.0,
-            ),
-            StepItem("wallpapers", self.t("installer.steps.wallpapers"), weight=2.0),
-            StepItem("config", self.t("installer.steps.config"), weight=1.2),
             StepItem("finalize", self.t("installer.steps.finalize"), weight=0.6),
-        ])
-        return steps
+        ]
 
     def begin_action(self, mode):
         if mode in ("install", "update", "reinstall"):
-            if not self.state.selected_compositors:
-                self.set_toast(self.t("installer.ui.error_no_compositor"), kind="error", duration=4.0)
-                self.main_focus_section = "config"
-                self.main_config_idx = 1
-                return
             self.state.is_reinstall = mode == "reinstall"
             self.state.do_uninstall = False
         elif mode == "uninstall":
             self.state.do_uninstall = True
 
         self.auth_next_mode = mode
-        if self.state.preview:
-            if self.state.auth_demo:
-                self.auth_password = ""
-                self.auth_error = ""
-                self.screen = "auth"
-                return
-            self.start_pipeline(mode)
-            return
-
-        check = subprocess.run(["sudo", "-n", "true"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        if check.returncode == 0:
-            self._start_sudo_keepalive()
-            self.start_pipeline(mode)
-        else:
-            self.auth_password = ""
-            self.auth_error = ""
-            self.screen = "auth"
+        self.start_pipeline(mode)
 
     def _start_sudo_keepalive(self):
         self.sudo_keepalive_stop.clear()
@@ -2804,7 +2570,7 @@ class InstallerTUI:
         if not self.state.preview:
             cache_base = os.path.join(
                 os.environ.get("XDG_CACHE_HOME") or os.path.join(os.path.expanduser("~"), ".cache"),
-                "serpantinum-installer",
+                "tty-btw",
             )
             os.makedirs(cache_base, exist_ok=True)
             self.failed_pkgs_file = os.path.join(cache_base, f".failed_pkgs.{os.getpid()}")
@@ -2821,33 +2587,23 @@ class InstallerTUI:
 
     def _step_env(self):
         env = os.environ.copy()
+        prefix = self.state.prefix or os.path.join(
+            env.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share"),
+            "tty-btw",
+        )
         env.update({
             "PROJECT_ROOT": self.state.project_root,
-            "SERPANTINUM_DIR": os.path.join(self.state.project_root, "src"),
-            "I18N_DIR": self.i18n.i18n_dir,
+            "SOURCE_ROOT": self.state.project_root,
+            "INSTALL_DIR": os.path.join(self.state.project_root, "install"),
             "REPO_SLUG": self.state.repo_slug,
             "INSTALL_STATE": self.state.install_state,
-            "OLD_VERSION": self.state.old_version,
-            "TARGET_VERSION": self.state.target_version,
-            "TARGET_COMMIT": self.state.target_commit,
-            "OLD_COMMIT": self.state.old_commit,
-            "TELEMETRY_ID": self.state.telemetry_id,
-            "ENABLE_TELEMETRY": "true" if self.state.enable_telemetry else "false",
-            "OPT_SDDM": "true" if self.state.opt_sddm else "false",
-            "REPLACE_DM": "true" if self.state.replace_dm else "false",
-            "SDDM_WAYLAND": "true" if self.state.sddm_wayland else "false",
-            "INSTALL_FULL_WALLPAPERS": "true" if self.state.install_full_wallpapers else "false",
-            "IS_REINSTALL": "true" if self.state.is_reinstall else "false",
-            "DO_UNINSTALL": "true" if self.state.do_uninstall else "false",
-            "SELECTED_COMPOSITORS_STR": " ".join(self.state.selected_compositors),
-            "SELECTED_ADDITIONAL_PKGS_STR": " ".join(self.state.selected_additional_pkgs),
-            "KEYBOARD_LAYOUT": self.state.keyboard_layout,
-            "KEYBOARD_TOGGLE": self.state.keyboard_toggle,
-            "OPT_FAST_REPOS": "true" if self.state.opt_fast_repos else "false",
-            "SERP_FAILED_PKGS_FILE": self.failed_pkgs_file,
-            "SERPANTINUM_STAGE_LIBEXEC_DIR": getattr(self, "stage_libexec_dir", ""),
-            "SERPANTINUM_INSTALLER": "1",
-            "SUDO_PROMPT": SUDO_PROMPT_MARKER,
+            "I18N_DIR": self.i18n.i18n_dir,
+            "TTY_BTW_PREFIX": prefix,
+            "TTY_BTW_PROFILE": self.state.profile,
+            "TTY_BTW_KEYBOARD_LAYOUT": self.state.keyboard_layout,
+            "TTY_BTW_KEYBOARD_TOGGLE": self.state.keyboard_toggle,
+            "TTY_BTW_LOGIN_MANAGER": self.state.login_manager,
+            "TTY_BTW_INSTALLER": "1",
         })
         return env
 
@@ -3162,8 +2918,28 @@ class InstallerTUI:
         self.complete_btn_idx = 0
         self.screen = "complete"
 
+    def cycle_profile(self, delta=1):
+        current = self.state.profile if self.state.profile in PROFILES else PROFILES[0]
+        idx = PROFILES.index(current)
+        self.state.profile = PROFILES[(idx + delta) % len(PROFILES)]
+
+    def toggle_login_manager(self):
+        self.state.login_manager = "none" if self.state.login_manager == "greetd" else "greetd"
+
+    def open_keyboard(self):
+        self.kb_cursor = 0
+        self.kb_editing = False
+        self.screen = "keyboard"
+
+    def show_fixed_row_hint(self, row):
+        if row == 3:
+            self.set_toast(self.t("installer.ui.packages_hint"), kind="info", duration=3.0)
+        elif row == 4:
+            self.set_toast(self.t("installer.ui.self_update_hint"), kind="info", duration=3.0)
+
     def handle_main_key(self, key):
         actions = self.main_actions()
+        last_cfg_idx = 4
         if key in ("CTRL_C", "ESC", "q", "Q"):
             self.state.action_result = "exit"
             return False
@@ -3178,48 +2954,21 @@ class InstallerTUI:
             return True
 
         if key == "1":
-            self.open_packages()
+            self.cycle_profile(1)
             return True
         if key == "2":
-            self.comp_cursor = 0
-            self.screen = "compositors"
+            self.open_keyboard()
             return True
         if key == "3":
-            self.sddm_cursor = 0
-            self.screen = "sddm"
+            self.toggle_login_manager()
             return True
         if key == "4":
-            self.main_focus_section = "config"
-            self.main_config_idx = 3
-            self.state.install_full_wallpapers = not self.state.install_full_wallpapers
+            self.show_fixed_row_hint(3)
             return True
-        if key == "5":
-            self.add_cat_cursor = 0
-            self.screen = "additional_cats"
-            return True
-        if key == "6":
-            self.kb_cursor = 0
-            self.kb_editing = False
-            self.screen = "keyboard"
-            return True
-        if key == "7":
-            self.main_focus_section = "config"
-            self.main_config_idx = 6
-            self.state.opt_fast_repos = not self.state.opt_fast_repos
-            return True
-        if key == "8":
-            self.main_focus_section = "config"
-            self.main_config_idx = 7
-            self.state.enable_telemetry = not self.state.enable_telemetry
-            return True
-        if key == "9":
-            self.begin_action("update" if self.state.install_state == "current" else "install")
-            return self.state.action_result != "aborted"
         if key == "0":
             self.state.action_result = "exit"
             return False
 
-        last_cfg_idx = 7
         if self.main_focus_section == "config":
             if key in ("UP", "k", "K"):
                 if self.main_config_idx > 0:
@@ -3237,12 +2986,10 @@ class InstallerTUI:
                 self.main_focus_section = "actions"
                 self.main_action_idx = 0
             elif key in ("LEFT", "RIGHT", "h", "H", "l", "L"):
-                if self.main_config_idx == 3:
-                    self.state.install_full_wallpapers = not self.state.install_full_wallpapers
-                elif self.main_config_idx == 6:
-                    self.state.opt_fast_repos = not self.state.opt_fast_repos
-                elif self.main_config_idx == 7:
-                    self.state.enable_telemetry = not self.state.enable_telemetry
+                if self.main_config_idx == 0:
+                    self.cycle_profile(1 if key in ("RIGHT", "l", "L") else -1)
+                elif self.main_config_idx == 2:
+                    self.toggle_login_manager()
                 elif key in ("RIGHT", "l", "L"):
                     self._activate_main_config()
             elif key in ("ENTER", "SPACE"):
@@ -3274,26 +3021,13 @@ class InstallerTUI:
 
     def _activate_main_config(self):
         if self.main_config_idx == 0:
-            self.open_packages()
+            self.cycle_profile(1)
         elif self.main_config_idx == 1:
-            self.comp_cursor = 0
-            self.screen = "compositors"
+            self.open_keyboard()
         elif self.main_config_idx == 2:
-            self.sddm_cursor = 0
-            self.screen = "sddm"
-        elif self.main_config_idx == 3:
-            self.state.install_full_wallpapers = not self.state.install_full_wallpapers
-        elif self.main_config_idx == 4:
-            self.add_cat_cursor = 0
-            self.screen = "additional_cats"
-        elif self.main_config_idx == 5:
-            self.kb_cursor = 0
-            self.kb_editing = False
-            self.screen = "keyboard"
-        elif self.main_config_idx == 6:
-            self.state.opt_fast_repos = not self.state.opt_fast_repos
-        elif self.main_config_idx == 7:
-            self.state.enable_telemetry = not self.state.enable_telemetry
+            self.toggle_login_manager()
+        else:
+            self.show_fixed_row_hint(self.main_config_idx)
 
     def open_packages(self):
         self.pkg_tab = 0
@@ -3635,13 +3369,13 @@ class InstallerTUI:
 
 
 def parse_args(argv):
-    parser = argparse.ArgumentParser(description="Selion interactive terminal installer")
+    parser = argparse.ArgumentParser(description="tty-btw interactive terminal installer")
     parser.add_argument("--context", help="Path to JSON context file from install.sh")
     parser.add_argument("--result", help="Path to write JSON result payload")
     parser.add_argument("--preview", action="store_true", help="Run safe visual-only preview replica with zero system changes")
     parser.add_argument("--state", choices=("current", "fresh", "legacy"), default="current", help="Initial simulated install state in preview mode")
     parser.add_argument("--lang", help="Override display language code (e.g. en, ru, de, ua)")
-    parser.add_argument("--auth-demo", action="store_true", help="Also preview the sudo authentication modal in preview mode")
+    parser.add_argument("--auth-demo", action="store_true", help="Preview the legacy authentication modal")
     parser.add_argument("--logo-mode", choices=("auto", "kitty", "sixel", "braille", "blocks"), default="auto", help="Logo rendering tier")
     return parser.parse_args(argv)
 
@@ -3651,15 +3385,16 @@ def main(argv=None):
     script_dir = os.path.dirname(os.path.realpath(__file__))
     project_root = os.path.dirname(script_dir)
 
+    default_i18n_dir = os.path.join(script_dir, "lang")
     if args.preview:
         state = build_preview_state(project_root, args.state, args.auth_demo)
-        i18n_dir = os.path.join(project_root, "src", "assets", "languages")
+        i18n_dir = default_i18n_dir
     elif args.context:
         state = load_real_state(args.context)
-        i18n_dir = os.environ.get("I18N_DIR") or os.path.join(state.project_root, "src", "assets", "languages")
+        i18n_dir = os.environ.get("I18N_DIR") or default_i18n_dir
     else:
         state = build_preview_state(project_root, args.state, args.auth_demo)
-        i18n_dir = os.path.join(project_root, "src", "assets", "languages")
+        i18n_dir = default_i18n_dir
 
     i18n = I18n(i18n_dir, lang_override=args.lang)
     app = InstallerTUI(state, i18n, logo_mode=args.logo_mode)
