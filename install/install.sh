@@ -112,6 +112,13 @@ export TTY_BTW_REPLACE_DM="$REPLACE_DM"
 # ---------------------------------------------------------------------------
 # source discovery
 
+refresh_source() {
+    [ "${TTY_BTW_MANAGED_SOURCE:-0}" = "1" ] || return 0
+    command -v git >/dev/null 2>&1 || return 1
+    printf 'refreshing the managed checkout\n' >&2
+    git -C "$SOURCE_ROOT" fetch --depth 1 origin main && git -C "$SOURCE_ROOT" reset --hard FETCH_HEAD
+}
+
 locate_source() {
     if [ -n "$INSTALL_DIR" ] && [ -f "$INSTALL_DIR/modules/deploy.sh" ] && [ -f "$INSTALL_DIR/modules/step_runner.sh" ]; then
         SOURCE_ROOT="$PROJECT_ROOT"
@@ -119,6 +126,7 @@ locate_source() {
     fi
 
     local managed="$CACHE_DIR/source"
+    local cloned=0
     if [ ! -d "$managed/.git" ]; then
         command -v git >/dev/null 2>&1 || {
             printf 'git is required to fetch tty-btw\n' >&2
@@ -131,17 +139,16 @@ locate_source() {
             printf 'could not clone %s\n' "$REPO_SLUG" >&2
             exit 1
         }
+        cloned=1
     fi
     SOURCE_ROOT="$managed"
     INSTALL_DIR="$SOURCE_ROOT/install"
     TTY_BTW_MANAGED_SOURCE=1
-}
-
-refresh_source() {
-    [ "${TTY_BTW_MANAGED_SOURCE:-0}" = "1" ] || return 0
-    say "Refreshing the managed checkout"
-    git -C "$SOURCE_ROOT" fetch --depth 1 origin main
-    git -C "$SOURCE_ROOT" reset --hard FETCH_HEAD
+    if [ "$cloned" -eq 0 ]; then
+        refresh_source || {
+            printf 'warning: could not refresh %s; using the existing checkout\n' "$managed" >&2
+        }
+    fi
 }
 
 locate_source
@@ -166,9 +173,13 @@ source "$MODULES_DIR/ui.sh"
 # shellcheck source=/dev/null
 source "$MODULES_DIR/login.sh"
 
-if [ "$ACTION" = "update" ]; then
-    refresh_source
-fi
+for module in os_release.sh state.sh version.sh config.sh deploy.sh uninstall.sh ui.sh login.sh step_runner.sh; do
+    if [ ! -f "$MODULES_DIR/$module" ]; then
+        printf 'installer source is incomplete: missing %s\n' "$module" >&2
+        printf 'remove %s and rerun the installer\n' "$CACHE_DIR/source" >&2
+        exit 1
+    fi
+done
 
 export SOURCE_ROOT PROJECT_ROOT INSTALL_DIR MODULES_DIR
 
