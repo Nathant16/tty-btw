@@ -72,7 +72,7 @@ login_preflight() {
     missing="$(login_missing_packages || true)"
     if [ -n "$missing" ]; then
         printf '[ FAILED ] missing packages: %s\n' "$missing"
-        printf '           install them explicitly; the installer does not install packages\n'
+        printf '           install them or rerun without --no-packages\n'
         failed=1
     fi
 

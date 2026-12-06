@@ -72,6 +72,7 @@ run_installer_ui() {
     CTX_KEYBOARD_TOGGLE="${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}" \
     CTX_PROFILE="${TTY_BTW_PROFILE:-vt16}" \
     CTX_LOGIN_MANAGER="${TTY_BTW_LOGIN_MANAGER:-none}" \
+    CTX_NO_PACKAGES="${NO_PACKAGES:-0}" \
     I18N_DIR="$INSTALL_DIR/lang" \
     python3 -c '
 import json, os
@@ -93,6 +94,7 @@ payload = {
     "keyboard_toggle": os.environ["CTX_KEYBOARD_TOGGLE"],
     "profile": os.environ["CTX_PROFILE"],
     "login_manager": os.environ["CTX_LOGIN_MANAGER"],
+    "no_packages": os.environ["CTX_NO_PACKAGES"] == "1",
 }
 with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
     json.dump(payload, fh)
@@ -141,7 +143,7 @@ doctor_report() {
         if command -v "$cmd" >/dev/null 2>&1; then
             ok "$cmd is available"
         else
-            warn "$cmd is missing (the installer does not install packages)"
+            warn "$cmd is missing (run the installer or install it manually)"
         fi
     done
     if declare -f login_status >/dev/null; then
@@ -158,7 +160,11 @@ draw_completion_screen() {
     printf '  Prefix:   %s\n' "$PREFIX"
     printf '  Settings: %s\n' "$CONFIG_DIR/settings.json"
     printf '  Profile:  %s\n' "${TTY_BTW_PROFILE:-vt16}"
-    printf '  Packages: none (the installer does not touch packages)\n'
+    if [ "${NO_PACKAGES:-0}" = "1" ]; then
+        printf '  Packages: skipped (--no-packages)\n'
+    else
+        printf '  Packages: installed from packages/base.txt\n'
+    fi
     printf '\n'
     printf '  The installer scaffold is installed. The TTY rice payload comes next.\n'
     if [ "${ENABLE_LOGIN:-0}" = "1" ]; then

@@ -27,6 +27,7 @@ source "$MODULES_DIR/os_release.sh"
 source "$MODULES_DIR/state.sh"
 source "$MODULES_DIR/version.sh"
 source "$MODULES_DIR/config.sh"
+source "$MODULES_DIR/packages.sh"
 source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/uninstall.sh"
 
@@ -52,6 +53,9 @@ step="${1:-}"
 case "$step" in
     prepare)
         prepare_dirs
+        ;;
+    packages)
+        install_packages
         ;;
     check)
         check_environment

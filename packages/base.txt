@@ -1,0 +1,27 @@
+# tty-btw base packages.
+# Installed by the installer with pacman. Keep one package per line.
+# Comments and blank lines are ignored.
+
+# Core TTY stack
+tmux
+fish
+git
+python
+curl
+
+# TUI apps and shell tooling
+fzf
+fastfetch
+btop
+yazi
+neovim
+starship
+zoxide
+eza
+bat
+chafa
+
+# Fonts for tmux/TUI and kmscon
+ttf-jetbrains-mono-nerd
+ttf-nerd-fonts-symbols
+terminus-font

@@ -820,6 +820,7 @@ class InstallerState:
     prefix: str = ""
     profile: str = "vt16"
     login_manager: str = "none"
+    no_packages: bool = False
     keyboard_layout: str = "us,ru"
     keyboard_toggle: str = "alt_shift"
     opt_fast_repos: bool = False
@@ -910,6 +911,7 @@ def build_preview_state(project_root, state_mode, auth_demo):
         package_installed={},
         profile="vt16",
         login_manager="none",
+        no_packages=False,
         keyboard_layout="us,ru",
         keyboard_toggle="alt_shift",
         opt_fast_repos=False,
@@ -956,6 +958,7 @@ def load_real_state(context_path):
         package_installed=dict(d.get("package_installed", {})),
         profile=str(d.get("profile", "vt16") or "vt16"),
         login_manager=str(d.get("login_manager", "none") or "none"),
+        no_packages=bool(d.get("no_packages", False)),
         keyboard_layout=str(d.get("keyboard_layout", "us,ru") or "us,ru"),
         keyboard_toggle=str(d.get("keyboard_toggle", "alt_shift") or "alt_shift"),
         opt_fast_repos=bool(d.get("opt_fast_repos", False)),
@@ -990,6 +993,12 @@ class PreviewSimulator:
 
         profile = self.state.profile or "vt16"
         return {
+            "packages": [
+                (0.18, "[ INFO ] Resolving packages/base.txt...", 0.10, "resolve"),
+                (0.22, "[ INFO ] Checking installed packages with pacman...", 0.35, "check"),
+                (0.24, "[ INFO ] Installing missing packages...", 0.70, "pacman"),
+                (0.20, "[ OK ] Packages installed.", 1.0, ""),
+            ],
             "prepare": [
                 (0.25, "[ INFO ] Creating tty-btw directories...", -1, ""),
                 (0.20, f"[ OK ] Target release {self.state.target_version} ({self.state.target_commit}).", -1, ""),
@@ -1578,7 +1587,13 @@ class InstallerTUI:
             th.style(self.state.keyboard_layout, fg=th.c_accent_hi, bold=True)
             + th.style(f" · {self.format_keyboard_toggle_label()}", fg=th.c_subtext)
         )
-        pkg_meta = th.style(self.t("installer.ui.packages_manual"), fg=th.c_muted)
+        if self.state.no_packages:
+            pkg_meta = th.style(self.t("installer.ui.packages_skipped"), fg=th.c_muted)
+        else:
+            pkg_meta = (
+                th.style(self.t("installer.ui.packages_managed"), fg=th.c_success, bold=True)
+                + th.style(" · " + self.t("installer.ui.packages_hint"), fg=th.c_subtext)
+            )
         payload_meta = th.style(self.t("installer.ui.payload_installer_only"), fg=th.c_warn)
 
         config_rows = [
@@ -2401,11 +2416,17 @@ class InstallerTUI:
             profile = profile_labels.get(self.state.profile, self.state.profile)
             login = login_labels.get(self.state.login_manager, self.state.login_manager)
             kb_s = f"{self.state.keyboard_layout} · {self.format_keyboard_toggle_label()}"
+            packages_s = (
+                self.t("installer.ui.packages_skipped")
+                if self.state.no_packages
+                else self.t("installer.ui.packages_managed")
+            )
             summary_rows = [
                 (self.t("installer.ui.complete_version"), f"v{self.state.target_version} ({self.state.target_commit})"),
                 (self.t("installer.ui.complete_profile"), profile),
                 (self.t("installer.ui.complete_keyboard"), kb_s),
                 (self.t("installer.ui.complete_login"), login),
+                (self.t("installer.ui.complete_packages"), packages_s),
                 (self.t("installer.ui.complete_duration"), format_duration(self.run_total_duration).strip()),
             ]
 
@@ -2494,6 +2515,12 @@ class InstallerTUI:
             ]
         return [
             StepItem("prepare", self.t("installer.steps.prepare"), weight=0.6),
+            StepItem(
+                "packages",
+                self.t("installer.steps.packages"),
+                status="skipped" if self.state.no_packages else "pending",
+                weight=3.0,
+            ),
             StepItem("check", self.t("installer.steps.check"), weight=1.0),
             StepItem("snapshot", self.t("installer.steps.snapshot"), weight=2.0),
             StepItem("deploy", self.t("installer.steps.deploy"), weight=1.5),
@@ -2603,6 +2630,7 @@ class InstallerTUI:
             "TTY_BTW_KEYBOARD_LAYOUT": self.state.keyboard_layout,
             "TTY_BTW_KEYBOARD_TOGGLE": self.state.keyboard_toggle,
             "TTY_BTW_LOGIN_MANAGER": self.state.login_manager,
+            "NO_PACKAGES": "1" if self.state.no_packages else "0",
             "TTY_BTW_INSTALLER": "1",
         })
         return env
@@ -2630,7 +2658,7 @@ class InstallerTUI:
             step.sub_ratio = cur / tot
             step.sub_text = f"{cur}/{tot}"
             return
-        if step.id == "deps":
+        if step.id in ("deps", "packages"):
             mc = MISSING_COUNT_RE.search(clean)
             if mc:
                 tracker["total"] = max(1, int(mc.group(1)))

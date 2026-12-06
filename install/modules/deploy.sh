@@ -45,7 +45,7 @@ check_environment() {
         if command -v "$cmd" >/dev/null 2>&1; then
             printf '[ OK ] %s\n' "$cmd"
         else
-            printf '[ WARN ] %s is not installed (the installer does not install packages)\n' "$cmd"
+            printf '[ WARN ] %s is still missing after package installation\n' "$cmd"
         fi
     done
 
@@ -200,6 +200,5 @@ print_plan() {
     printf '  profile:  %s\n' "${TTY_BTW_PROFILE:-vt16}"
     printf '  keyboard: %s / %s\n' "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}" "${TTY_BTW_KEYBOARD_TOGGLE:-alt_shift}"
     printf '  login:    %s\n' "${TTY_BTW_LOGIN_MANAGER:-none}"
-    printf '  packages: none (the installer does not touch packages)\n'
     printf '  payload:  installer scaffold only\n'
 }
