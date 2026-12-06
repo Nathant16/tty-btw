@@ -40,6 +40,8 @@ def merge(dst, src):
 
 if not isinstance(data, dict):
     data = {}
+# Removed features from older tty-btw versions.
+data.pop("login", None)
 merge(data, defaults)
 tmp = path + ".tmp"
 with open(tmp, "w", encoding="utf-8") as fh:
