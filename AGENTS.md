@@ -74,8 +74,9 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.4.0-c80e998`;
-  `kmsconvt@tty1` enabled; rice auto-start tested; no greetd.
+  `getty@tty1` inactive; fish login shell; tty-btw `0.4.0-1ae393b`;
+  `kmsconvt@tty1` enabled; rice auto-start tested; no greetd. `/etc/issue`
+  carries the colored tty-btw login logo; `/etc/issue.tty-btw.bak` is kept.
 
 Useful commands:
 
