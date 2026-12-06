@@ -73,6 +73,9 @@ Roadmap:
 - The launcher was tested on the laptop with `TERM=linux` and
   `TERM=xterm-256color`; tmux starts, the config loads, and the prefix is
   `C-a`.
+- tmux uses fish as `default-shell`. The fish prompt is ASCII-only because
+  the kernel VT lacks box-drawing/Nerd Font glyphs:
+  `+-- >_ user at cwd` / `` `-> ``.
 
 Useful commands:
 
