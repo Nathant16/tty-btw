@@ -64,7 +64,7 @@ tty-btw installer
   --dry-run             print the plan and change nothing
   --no-packages         do not install packages
   --no-system           do not change /etc (testing)
-  --console-font FONT   console font (default: ter-132n)
+  --console-font FONT   console font (default: tty-btw-16)
   --profile NAME        vt16 | kmscon | truecolor (default: vt16)
   --keyboard LAYOUT     console layout, e.g. us,ru
   --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
@@ -116,7 +116,7 @@ done
 
 export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
 export NO_PACKAGES NO_SYSTEM
-export TTY_BTW_CONSOLE_FONT="${CONSOLE_FONT_ARG:-ter-132n}"
+export TTY_BTW_CONSOLE_FONT="${CONSOLE_FONT_ARG:-tty-btw-16}"
 export TTY_BTW_LOGIN_COMMAND="$LOGIN_COMMAND_ARG"
 export TTY_BTW_REPLACE_DM="$REPLACE_DM"
 

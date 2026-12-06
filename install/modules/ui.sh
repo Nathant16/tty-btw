@@ -74,7 +74,7 @@ run_installer_ui() {
     CTX_LOGIN_MANAGER="${TTY_BTW_LOGIN_MANAGER:-none}" \
     CTX_NO_PACKAGES="${NO_PACKAGES:-0}" \
     CTX_NO_SYSTEM="${NO_SYSTEM:-0}" \
-    CTX_CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-ter-132n}" \
+    CTX_CONSOLE_FONT="${TTY_BTW_CONSOLE_FONT:-tty-btw-16}" \
     I18N_DIR="$INSTALL_DIR/lang" \
     python3 -c '
 import json, os

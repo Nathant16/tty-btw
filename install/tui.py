@@ -822,7 +822,7 @@ class InstallerState:
     login_manager: str = "none"
     no_packages: bool = False
     no_system: bool = False
-    console_font: str = "ter-132n"
+    console_font: str = "tty-btw-16"
     keyboard_layout: str = "us,ru"
     keyboard_toggle: str = "alt_shift"
     opt_fast_repos: bool = False
@@ -915,7 +915,7 @@ def build_preview_state(project_root, state_mode, auth_demo):
         login_manager="none",
         no_packages=False,
         no_system=False,
-        console_font="ter-132n",
+        console_font="tty-btw-16",
         keyboard_layout="us,ru",
         keyboard_toggle="alt_shift",
         opt_fast_repos=False,
@@ -964,7 +964,7 @@ def load_real_state(context_path):
         login_manager=str(d.get("login_manager", "none") or "none"),
         no_packages=bool(d.get("no_packages", False)),
         no_system=bool(d.get("no_system", False)),
-        console_font=str(d.get("console_font", "ter-132n") or "ter-132n"),
+        console_font=str(d.get("console_font", "tty-btw-16") or "tty-btw-16"),
         keyboard_layout=str(d.get("keyboard_layout", "us,ru") or "us,ru"),
         keyboard_toggle=str(d.get("keyboard_toggle", "alt_shift") or "alt_shift"),
         opt_fast_repos=bool(d.get("opt_fast_repos", False)),
