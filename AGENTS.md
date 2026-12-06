@@ -66,11 +66,13 @@ Roadmap:
   SSHPASS="$SSH_PASSWORD" sshpass -e ssh "$SSH_HOST"
   ```
 - OS: Arch Linux, hostname `archlinux`.
-- Current state: `greetd` + `tuigreet` enabled on VT1, tty-btw installed,
-  `tmux` and `fish` installed, `kmscon` not installed.
-- The installed tty-btw on the laptop may still be `0.1.0-f9c1aa4`; greetd
-  runs `tuigreet --cmd 'bash -l'` until the payload version is installed and
-  `install.sh --enable-login` is rerun without `--login-command`.
+- Current state: `greetd` + `tuigreet` enabled on VT1; tty-btw `0.2.0`
+  with the minimal payload is installed; greetd launches
+  `~/.local/share/tty-btw/current/bin/tty-btw`; `tmux` and `fish` are
+  installed; `kmscon` is not installed.
+- The launcher was tested on the laptop with `TERM=linux` and
+  `TERM=xterm-256color`; tmux starts, the config loads, and the prefix is
+  `C-a`.
 
 Useful commands:
 
