@@ -192,6 +192,7 @@
       "login_greetd": "greetd · opt-in",
       "login_hint": "Saved as a preference; no system change",
       "login_none": "TTY only",
+      "login_optin_hint": "Saved as a preference. Run install.sh --enable-login to enable greetd.",
       "login_row": "TTY login",
       "main_menu_header": " Use arrow keys to navigate, enter to select ",
       "main_menu_prompt": " Main menu > ",

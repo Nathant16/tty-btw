@@ -192,6 +192,7 @@
       "login_greetd": "greetd · по флагу",
       "login_hint": "Сохраняется как настройка; систему не меняет",
       "login_none": "Только TTY",
+      "login_optin_hint": "Сохранено как предпочтение. Для включения greetd запустите install.sh --enable-login.",
       "login_row": "TTY-логин",
       "main_menu_header": " Используйте стрелки для навигации, enter для выбора ",
       "main_menu_prompt": " Главное меню > ",

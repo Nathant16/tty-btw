@@ -2925,6 +2925,8 @@ class InstallerTUI:
 
     def toggle_login_manager(self):
         self.state.login_manager = "none" if self.state.login_manager == "greetd" else "greetd"
+        if self.state.login_manager == "greetd":
+            self.set_toast(self.t("installer.ui.login_optin_hint"), kind="warn", duration=4.0)
 
     def open_keyboard(self):
         self.kb_cursor = 0
