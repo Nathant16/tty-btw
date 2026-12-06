@@ -77,8 +77,9 @@ if status is-interactive
         set -l c_reset (set_color normal)
         set -l shown_cwd (string replace -r "^$HOME" "~" "$PWD")
 
+        # ASCII only: the kernel VT may not have box-drawing or Nerd Font glyphs.
         echo ""
-        echo -s $c_frame "╭─" $c_icon "λ " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
-        echo -n -s $c_frame "╰─" $c_arrow "▸ " $c_reset
+        echo -s $c_frame "+--" $c_icon ">_ " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
+        echo -n -s $c_frame '`-' $c_arrow '> ' $c_reset
     end
 end

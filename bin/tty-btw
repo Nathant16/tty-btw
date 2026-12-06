@@ -32,7 +32,7 @@ esac
 
 usage() {
     cat <<'EOF'
-tty-btw — TTY-first rice
+tty-btw - TTY-first rice
 
   tty-btw                 start or attach the main tmux session
   tty-btw version         print the installed version
