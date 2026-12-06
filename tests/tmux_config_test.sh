@@ -15,5 +15,8 @@ trap 'tmux -L "$SOCKET" kill-server >/dev/null 2>&1 || true' EXIT
 tmux -L "$SOCKET" -f "$CONF" new-session -d -s test
 tmux -L "$SOCKET" list-sessions | grep -q '^test:'
 tmux -L "$SOCKET" show-options -g prefix | grep -q 'C-a'
+if command -v fish >/dev/null 2>&1; then
+    tmux -L "$SOCKET" show-options -g default-shell | grep -q fish
+fi
 
 echo "tmux config: ok"

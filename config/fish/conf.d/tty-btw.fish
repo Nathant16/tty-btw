@@ -30,3 +30,55 @@ abbr --add la "eza -lah --group-directories-first"
 abbr --add tree "eza --tree"
 
 set -g fish_greeting ""
+
+if status is-interactive
+    # 16-colour syntax highlighting, safe for the kernel VT.
+    set -g fish_color_normal brwhite
+    set -g fish_color_command brgreen --bold
+    set -g fish_color_keyword brcyan --bold
+    set -g fish_color_quote bryellow
+    set -g fish_color_redirection brcyan
+    set -g fish_color_end brcyan
+    set -g fish_color_error brred
+    set -g fish_color_param brwhite
+    set -g fish_color_option brcyan
+    set -g fish_color_valid_path --underline
+    set -g fish_color_comment brblack --italics
+    set -g fish_color_operator bryellow
+    set -g fish_color_escape brcyan
+    set -g fish_color_autosuggestion brblack
+    set -g fish_color_cancel brred
+    set -g fish_color_selection brwhite --background=brblack
+    set -g fish_color_search_match --background=brblack
+    set -g fish_color_history_current --bold
+    set -g fish_color_host brcyan
+    set -g fish_color_host_remote bryellow
+    set -g fish_color_user brblue
+    set -g fish_color_cwd brcyan
+    set -g fish_color_cwd_root brred
+    set -g fish_color_status brred
+    set -g fish_pager_color_progress brblue
+    set -g fish_pager_color_prefix brblue --bold
+    set -g fish_pager_color_completion brwhite
+    set -g fish_pager_color_description brblack
+    set -g fish_pager_color_selected_background --background=brblack
+
+    function fish_prompt
+        set -l last_status $status
+        set -l c_frame (set_color brblack)
+        set -l c_icon (set_color brgreen --bold)
+        set -l c_user (set_color brblue --bold)
+        set -l c_at (set_color brblack)
+        set -l c_cwd (set_color brcyan --bold)
+        set -l c_arrow (set_color brblue)
+        if test $last_status -ne 0
+            set c_arrow (set_color brred)
+        end
+        set -l c_reset (set_color normal)
+        set -l shown_cwd (string replace -r "^$HOME" "~" "$PWD")
+
+        echo ""
+        echo -s $c_frame "╭─" $c_icon "λ " $c_user $USER $c_at " at " $c_cwd $shown_cwd $c_reset
+        echo -n -s $c_frame "╰─" $c_arrow "▸ " $c_reset
+    end
+end
