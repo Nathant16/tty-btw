@@ -59,6 +59,16 @@ assert data["previous_manager"] == "sddm", data
 assert data["previous_enabled"] is True, data
 PY
 
+# A second configure must keep the original previous manager.
+login_configure_greetd >/dev/null
+python3 - "$TMP/state/login.json" <<'PY'
+import json
+import sys
+data = json.load(open(sys.argv[1], encoding="utf-8"))
+assert data["previous_manager"] == "sddm", data
+assert data["previous_enabled"] is True, data
+PY
+
 login_disable_greetd >/dev/null
 grep -q '^disable greetd.service$' "$SYSTEMCTL_LOG"
 grep -q '^enable sddm.service$' "$SYSTEMCTL_LOG"

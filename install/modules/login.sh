@@ -175,11 +175,18 @@ login_configure_greetd() {
         die "greetd setup is not ready; system login was not changed"
     fi
 
-    local command dm previous_enabled
+    local command dm previous_manager previous_enabled
     command="$(login_resolve_command)"
     dm="$(login_current_dm)"
+    previous_manager=""
     previous_enabled=0
-    if [ -n "$dm" ] && [ "$dm" != "greetd" ]; then
+    if [ -f "$LOGIN_STATE" ]; then
+        {
+            read -r previous_manager
+            read -r previous_enabled
+        } < <(login_read_previous)
+    elif [ -n "$dm" ] && [ "$dm" != "greetd" ]; then
+        previous_manager="$dm"
         previous_enabled=1
     fi
 
@@ -199,15 +206,15 @@ login_configure_greetd() {
     rm -f "$tmp"
     ok "wrote $GREETD_CONFIG"
 
-    login_write_state "$dm" "$previous_enabled" "$command"
+    login_write_state "$previous_manager" "$previous_enabled" "$command"
     ok "saved login state to $LOGIN_STATE"
 
     login_sudo systemctl enable greetd.service
     ok "greetd will start at boot"
 
-    if [ "$previous_enabled" = "1" ]; then
-        login_sudo systemctl disable "$dm.service"
-        ok "disabled $dm.service (current session is left running)"
+    if [ "$previous_enabled" = "1" ] && [ -n "$previous_manager" ] && [ "$previous_manager" != "greetd" ]; then
+        login_sudo systemctl disable "$previous_manager.service"
+        ok "disabled $previous_manager.service (current session is left running)"
     fi
 
     warn "greetd is enabled for the next boot; it was not started now"

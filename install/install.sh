@@ -209,6 +209,9 @@ TUI_HANDLED=false
 # actions
 
 if [ "$ACTION" = "uninstall" ]; then
+    if [ -f "$STATE_DIR/login.json" ]; then
+        die "greetd is configured; run --disable-login before uninstalling"
+    fi
     if [ "$ASSUME_YES" -eq 0 ] && [ -t 0 ]; then
         printf 'Remove tty-btw from %s? Settings are backed up. [y/N] ' "$PREFIX"
         answer=""
