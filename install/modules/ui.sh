@@ -19,7 +19,12 @@ cleanup_terminal() {
 }
 
 confirm_install() {
-    [ "${ASSUME_YES:-0}" = "1" ] || [ ! -t 0 ] && return 0
+    if [ "${ASSUME_YES:-0}" = "1" ]; then
+        return 0
+    fi
+    if [ ! -t 0 ]; then
+        die "no terminal; pass --yes for a non-interactive install"
+    fi
     local answer=""
     printf 'Proceed with the install? [Y/n] '
     read -r answer || true

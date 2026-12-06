@@ -13,6 +13,20 @@ The installer is Arch-first and **does not install packages**. It builds a
 versioned tree under `~/.local/share/tty-btw`, deploys user configs and writes
 `~/.config/tty-btw/settings.json`.
 
+One-line install (opens the TUI on a terminal):
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)"
+```
+
+Scripted one-liner:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Nathant16/tty-btw/main/install/get.sh)" -- --yes --no-tui
+```
+
+From a local checkout:
+
 ```bash
 # see what would happen
 bash install/install.sh --dry-run
