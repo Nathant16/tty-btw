@@ -24,6 +24,10 @@ jobs:
       - name: Installer smoke test
         env:
           HOME: ${{ runner.temp }}/btw-home
+          XDG_CONFIG_HOME: ${{ runner.temp }}/btw-home/.config
+          XDG_STATE_HOME: ${{ runner.temp }}/btw-home/.local/state
+          XDG_DATA_HOME: ${{ runner.temp }}/btw-home/.local/share
+          XDG_CACHE_HOME: ${{ runner.temp }}/btw-home/.cache
         run: |
           mkdir -p "$HOME/.config" "$HOME/.local/state" "$HOME/.cache" "$HOME/.local/bin"
           bash install/install.sh --yes --no-tui
