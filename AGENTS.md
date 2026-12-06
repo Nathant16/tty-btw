@@ -55,8 +55,8 @@ Roadmap:
 - Test installer and runtime behaviour on the test laptop, preferably in a
   temporary HOME/XDG tree. System-level changes on the laptop are allowed when
   testing the installer; use fake `/etc` and `--no-system` for unit tests.
-- The laptop is currently being reinstalled with a clean Arch. Re-test the
-  full installer after it is back; do not assume the old installed state.
+- The laptop was reinstalled with a clean Arch and the kmscon installer was
+  tested end-to-end. Keep the installer converging from a bare Arch.
 - Before pushing: run shell syntax checks, Python compile, fish syntax and the
   tests in `tests/`. CI also runs an isolated install/uninstall smoke test.
 - Small focused commits on `main`; push after CI-relevant changes.
@@ -73,8 +73,9 @@ Roadmap:
   SSHPASS="$SSH_PASSWORD" sshpass -e ssh "$SSH_HOST"
   ```
 
-- Target state after install: kmscon on tty1, fish login shell, `tty-btw`
-  starts automatically, no greetd, no getty on tty1.
+- Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.4.0-c80e998`;
+  `kmsconvt@tty1` enabled; rice auto-start tested; no greetd.
 
 Useful commands:
 
