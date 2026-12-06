@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Shell syntax
+        run: |
+          bash -n install.sh
+          find install -name '*.sh' -print0 | xargs -0 -n1 bash -n
+      - name: Python syntax
+        run: |
+          python3 -m py_compile \
+            install/tui.py \
+            install/logo_pixel.py \
+            install/release_manifest.py
