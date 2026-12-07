@@ -82,7 +82,7 @@ kmscon (tty1, Nerd Font)
 ```ini
 font-engine=freetype
 font-name=JetBrainsMono Nerd Font Mono
-font-size=16
+font-size=32
 term=kmscon
 no-issue
 login=/usr/local/bin/tty-btw-login
