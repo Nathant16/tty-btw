@@ -92,7 +92,7 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.8.0-32b8a2c`;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.8.1-local (3c1eb1c)`;
   kmscon font size 24 (cell 11x24, terminal 174x45 on the laptop); the login
   logo is the equal-width `TTY BTW` artwork shared by the TUI and `/etc/issue`;
   `kmsconvt@tty1` enabled; custom PAM greeter `tty-btw-login` active with a
@@ -101,7 +101,8 @@ Roadmap:
   `/etc/issue` is the fallback logo; `/etc/issue.tty-btw.bak` is kept.
   TTY environment tested: workspaces `Alt+1..9`, full-width panel with
   workspaces left, clock centred, and CPU/RAM/active layout/battery right;
-  window list hidden. `tty-btw-layout.service` tracks the active XKB group and
+  window list hidden; the bar refreshes every second while CPU is sampled and
+  cached every 5 seconds. `tty-btw-layout.service` tracks the active XKB group and
   was tested `US -> RU -> US` and across a kmscon restart. Launcher/control
   center, power confirmation, `C-a F9` pane launcher, arrows, `F1..F9`,
   Cyrillic aliases and the alternate `Ctrl+Space` prefix were tested.
