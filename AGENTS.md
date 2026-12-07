@@ -82,7 +82,8 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.6.0-060a487`;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.6.1-3f47f87`;
+  kmscon font size 32 (cell 14x32, terminal 137x33 on the laptop);
   `kmsconvt@tty1` enabled; custom PAM greeter `tty-btw-login` active with a
   muted palette and `no-blink`; Rice and Shell sessions, last-user,
   reboot/poweroff (fake systemctl) and kmscon respawn were tested; no greetd.
