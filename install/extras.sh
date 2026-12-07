@@ -100,13 +100,13 @@ build_aur() {
         cd "$work/$package"
         MAKEFLAGS="-j$(nproc)" makepkg --nodeps --noconfirm
     )
-    local package_file
-    package_file="$(find "$work/$package" -maxdepth 1 -name '*.pkg.tar.*' ! -name '*.sig' | head -n 1)"
-    if [ -z "$package_file" ]; then
+    local -a package_files=()
+    mapfile -t package_files < <(find "$work/$package" -maxdepth 1 -name '*.pkg.tar.*' ! -name '*.sig')
+    if [ "${#package_files[@]}" -eq 0 ]; then
         printf '[ FAILED ] no package built for %s\n' "$package" >&2
         exit 1
     fi
-    sudo_run pacman -U --noconfirm "$package_file"
+    sudo_run pacman -U --noconfirm "${package_files[@]}"
     rm -rf "$work"
 }
 
