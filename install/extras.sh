@@ -40,7 +40,7 @@ printf '  browsh                       ASCII/block web browser (needs Firefox)\n
 printf '\n'
 
 if [ "$DRY_RUN" -eq 1 ]; then
-    printf 'dry run: would install base-devel, git, go, firefox, jre21-openjdk, openssl, zlib\n'
+    printf 'dry run: would install base-devel, git, go, firefox, jre21-openjdk, openssl, zlib, cmake, gperf\n'
     printf 'dry run: would build telegram-tdlib, telegramtui, discordo-git, browsh\n'
     exit 0
 fi
@@ -86,7 +86,7 @@ if [ -z "$SUDO_PASS" ]; then
     trap 'kill "$keepalive" 2>/dev/null || true' EXIT
 fi
 
-sudo_run pacman -S --needed --noconfirm base-devel git go firefox jre21-openjdk openssl zlib
+sudo_run pacman -S --needed --noconfirm base-devel git go firefox jre21-openjdk openssl zlib cmake gperf
 need git
 need makepkg
 
