@@ -66,7 +66,7 @@ source "$ROOT/install/modules/system.sh"
 
 system_configure_console >/dev/null
 grep -q '^font-name=JetBrainsMono Nerd Font Mono$' "$TTY_BTW_KMS_DIR/kmscon.conf"
-grep -q '^font-size=32$' "$TTY_BTW_KMS_DIR/kmscon.conf"
+grep -q '^font-size=24$' "$TTY_BTW_KMS_DIR/kmscon.conf"
 grep -q '^xkb-layout=us,ru$' "$TTY_BTW_KMS_DIR/kmscon.conf"
 grep -q '^xkb-options=grp:alt_shift_toggle$' "$TTY_BTW_KMS_DIR/kmscon.conf"
 grep -qx 'font-name=Old Font' "$TTY_BTW_KMS_DIR/kmscon.conf.tty-btw.bak"
