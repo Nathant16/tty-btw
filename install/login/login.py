@@ -36,6 +36,11 @@ PAM_ESTABLISH_CRED = 2
 PAM_DELETE_CRED = 4
 
 SESSIONS = (("Rice (tty-btw)", "rice"), ("Shell (fish)", "shell"))
+LOGO = (
+    "▀█▀ ▀█▀ █ █   █▄▄ ▀█▀ █   █",
+    " █   █   █    █▄█  █  █ █ █",
+    " ▀   ▀   ▀    ▀▀▀  ▀   ▀ ▀ ",
+)
 
 
 def log(message: str) -> None:
@@ -323,12 +328,7 @@ class LoginUI:
         clock = time.strftime("%a %d %b  %H:%M")
         self.put(top, right - len(clock) - 2, f" {clock} ", muted)
 
-        logo = (
-            "▀█▀ ▀█▀ ▀▄▀   █▄▄ ▀█▀ █ █",
-            " █   █  █ █   █▄█  █  ▀▄▀",
-            " ▀   ▀  ▀ ▀   ▀▀▀  ▀   ▀",
-        )
-        for i, line in enumerate(logo):
+        for i, line in enumerate(LOGO):
             self.put(top + 2 + i, left + (box_w - len(line)) // 2, line, accent)
         tagline = "a terminal-first rice"
         self.put(top + 6, left + (box_w - len(tagline)) // 2, tagline, muted)

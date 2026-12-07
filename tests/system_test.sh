@@ -45,6 +45,22 @@ export TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
 export TTY_BTW_SKIP_SHELL=1
 export NO_SYSTEM=0
 
+python3 - "$ROOT/install/login/login.py" "$ROOT/config/issue" <<'PY'
+import importlib.util
+import sys
+
+login_path, issue_path = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("btwlogin", login_path)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+assert len(module.LOGO) == 3
+assert len({len(line) for line in module.LOGO}) == 1
+issue = open(issue_path, encoding="utf-8").read()
+for line in module.LOGO:
+    assert line.rstrip() in issue
+print("login logo: ok")
+PY
+
 # shellcheck source=/dev/null
 source "$ROOT/install/modules/system.sh"
 
