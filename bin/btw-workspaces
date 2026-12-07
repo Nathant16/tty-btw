@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Render the tmux workspace pills for the status line.
+# Workspace 1 is the main session; 2..9 are ws2..ws9.
+
+set -u
+
+if [ -z "${TMUX:-}" ]; then
+    exit 0
+fi
+
+sessions="$(tmux list-sessions -F '#S' 2>/dev/null || true)"
+current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+
+has_session() {
+    printf '%s\n' "$sessions" | grep -Fxq "$1"
+}
+
+marker_for() {
+    local target="$1" number="$2"
+    if [ "$current" = "$target" ]; then
+        printf '●%s ' "$number"
+    elif has_session "$target"; then
+        printf '○%s ' "$number"
+    else
+        printf '·%s ' "$number"
+    fi
+}
+
+for number in 1 2 3 4 5 6 7 8 9; do
+    if [ "$number" = "1" ]; then
+        marker_for "main" "$number"
+    else
+        marker_for "ws$number" "$number"
+    fi
+done
+
+# Keep custom sessions visible after the numbered workspaces.
+case "$current" in
+    main|ws[1-9]) ;;
+    "") ;;
+    *) printf '●%s ' "$current" ;;
+esac

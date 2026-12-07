@@ -49,7 +49,9 @@ bash install/install.sh --yes --no-tui
 ```
 
 После установки TUI показывает Summary с кнопками **Reboot now** и
-**Exit to shell**. Reboot перезагружает систему через systemd.
+**Finish**. Reboot перезагружает систему через systemd. Finish применяет
+консоль: установщик сам перезапускает `kmsconvt@tty1`, и новый экран входа
+появляется сразу, без reboot. Отключить это можно флагом `--no-restart`.
 
 ## Что делает установщик
 
@@ -60,14 +62,16 @@ bash install/install.sh --yes --no-tui
   приглушённая палитра, `no-blink`) с бэкапом.
 - Ставит `tty-btw-login`: PAM-экран входа с пользователем, паролем,
   сессией, часами и reboot/poweroff.
+- Перезапускает `kmsconvt@tty1` после установки, чтобы конфиг и greeter
+  применились сразу (отключается `--no-restart`).
 - Ставит стилизованный `/etc/issue` как fallback: цветной логотип tty-btw,
   старый файл — в `issue.tty-btw.bak`.
 - Делает `fish` логин-шеллом пользователя.
 - Отключает `getty@tty1`, включает `kmsconvt@tty1`; если был включён
   `greetd` от старой версии — отключает его.
 - Создаёт версионное дерево `~/.local/share/tty-btw` со снапшотами.
-- Раскладывает `tty-btw`, tmux- и fish-конфиги, создаёт ссылки в
-  `~/.local/bin`.
+- Раскладывает `tty-btw`, `btw-*` (панель, лаунчер, control center),
+  tmux- и fish-конфиги, создаёт ссылки в `~/.local/bin`.
 - Умеет обновляться, откатываться и удаляться с бэкапом настроек.
 
 Для тестов есть `--no-packages` (не ставить пакеты) и `--no-system`
@@ -88,6 +92,23 @@ kmscon вместо `/bin/login`. Он умеет всё основное, чт�
 Если TUI не запустился, обёртка печатает `/etc/issue` и запускает обычный
 `/bin/login`. Лог входа: `/var/log/tty-btw-login.log`.
 
+## Окружение
+
+tmux — это композитор, аналог Hyprland в TTY:
+
+- **рабочие столы** — tmux-сессии: `Alt+1..9`, `C-a w` — обзор;
+- **панель** — статус-строка: рабочие столы, CPU, RAM, батарея, сеть, часы;
+- **лаунчер** — `C-a Space`: Shell, Files, Editor, Monitor, Fetch и ваши
+  приложения из `~/.config/tty-btw/apps.tsv`;
+- **control center** — `C-a C`: информация, reload, detach, reboot/poweroff;
+- **floating layer** — popup'ы: лаунчер, control center, scratch shell
+  (`C-a t`), помощь (`C-a ?`);
+- **тайлинг** — `C-a |` / `C-a -`, навигация `C-a h j k l`, resize
+  `C-a H J K L`, zoom `C-a z`.
+
+Пиксельных обоев и анимаций здесь нет — это честный TTY. Но рабочий процесс
+близок к тайловому композитору.
+
 ## Запуск
 
 ```bash
@@ -98,11 +119,17 @@ tty-btw
 
 | Клавиши | Действие |
 | --- | --- |
-| `C-a Space` | scratch-shell в popup |
-| `C-a ?` | список клавиш |
+| `Alt+1..9` | переключить / создать рабочий стол |
+| `C-a Space` | лаунчер |
+| `C-a C` | control center |
+| `C-a t` | scratch-shell в popup |
+| `C-a w` | обзор рабочих столов |
+| `C-a ?` | помощь по клавишам |
 | `C-a r` | перечитать конфиг tmux |
 | `C-a \|` / `C-a -` | разделить панель |
 | `C-a h j k l` | переключение панелей |
+| `C-a H J K L` | изменить размер панели |
+| `C-a z` | zoom панели |
 
 Промпт fish:
 

@@ -18,6 +18,7 @@ jobs:
         run: |
           bash -n install.sh
           bash -n bin/tty-btw
+          bash -n bin/btw-*
           bash -n tests/*.sh
           find install -name '*.sh' -print0 | xargs -0 -n1 bash -n
       - name: Python syntax
@@ -33,6 +34,8 @@ jobs:
         run: bash tests/system_test.sh
       - name: launcher
         run: bash tests/launcher_test.sh
+      - name: tty environment
+        run: bash tests/environment_test.sh
       - name: fish config
         run: bash tests/fish_config_test.sh
       - name: tmux config
@@ -52,6 +55,8 @@ jobs:
           test -L "$HOME/.local/share/tty-btw/current"
           test -L "$HOME/.local/bin/tty-btw"
           test -f "$HOME/.config/tty-btw/tmux.conf"
+          test -f "$HOME/.config/tty-btw/apps.tsv"
+          test -L "$HOME/.local/bin/btw-launch"
           test -f "$HOME/.config/fish/conf.d/tty-btw.fish"
           bash install/install.sh --uninstall --yes
           test ! -e "$HOME/.local/share/tty-btw"

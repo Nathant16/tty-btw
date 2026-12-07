@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Panel status modules for the tty-btw tmux status line.
+# Fast, dependency-free: CPU, RAM, battery, network and (optionally) volume.
+
+set -u
+
+segments=()
+
+# --- CPU --------------------------------------------------------------------
+cpu_total=0
+cpu_idle=0
+if read -r _ cpu_user cpu_nice cpu_system cpu_idle_raw cpu_iowait cpu_irq cpu_softirq cpu_steal _ < /proc/stat 2>/dev/null; then
+    cpu_idle=$((cpu_idle_raw + cpu_iowait))
+    cpu_total=$((cpu_user + cpu_nice + cpu_system + cpu_idle_raw + cpu_iowait + cpu_irq + cpu_softirq + cpu_steal))
+fi
+
+runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
+cpu_cache="$runtime_dir/tty-btw-cpu-$(id -u)"
+cpu_text="--"
+if [ -r "$cpu_cache" ]; then
+    read -r prev_total prev_idle < "$cpu_cache" 2>/dev/null || true
+    if [ "${prev_total:-0}" -gt 0 ] && [ "$cpu_total" -gt "${prev_total:-0}" ]; then
+        total_delta=$((cpu_total - prev_total))
+        idle_delta=$((cpu_idle - prev_idle))
+        if [ "$total_delta" -gt 0 ]; then
+            cpu_text=$((100 * (total_delta - idle_delta) / total_delta))
+        fi
+    fi
+fi
+printf '%s %s\n' "$cpu_total" "$cpu_idle" > "$cpu_cache" 2>/dev/null || true
+if [ "$cpu_text" = "--" ]; then
+    segments+=("CPU --")
+else
+    segments+=("CPU ${cpu_text}%")
+fi
+
+# --- RAM --------------------------------------------------------------------
+mem_total="$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null || true)"
+mem_available="$(awk '/^MemAvailable:/{print $2; exit}' /proc/meminfo 2>/dev/null || true)"
+if [ -n "$mem_total" ] && [ -n "$mem_available" ] && [ "$mem_total" -gt 0 ]; then
+    segments+=("RAM $((100 * (mem_total - mem_available) / mem_total))%")
+fi
+
+# --- battery ----------------------------------------------------------------
+for battery in /sys/class/power_supply/BAT*; do
+    [ -r "$battery/capacity" ] || continue
+    capacity="$(cat "$battery/capacity" 2>/dev/null || true)"
+    [ -n "$capacity" ] || continue
+    suffix=""
+    status="$(cat "$battery/status" 2>/dev/null || true)"
+    case "$status" in
+        Charging) suffix="+" ;;
+        Full) suffix="" ;;
+    esac
+    segments+=("BAT ${capacity}%${suffix}")
+    break
+done
+
+# --- network ----------------------------------------------------------------
+iface="$(awk '$2 == "00000000" && ($4 == "0001" || $4 == "0003") { print $1; exit }' /proc/net/route 2>/dev/null || true)"
+if [ -n "$iface" ]; then
+    case "$iface" in
+        wl*) segments+=("WIFI") ;;
+        en*|eth*) segments+=("ETH") ;;
+        *) segments+=("NET") ;;
+    esac
+else
+    segments+=("NET off")
+fi
+
+# --- volume -----------------------------------------------------------------
+volume=""
+if command -v wpctl >/dev/null 2>&1; then
+    volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%d", $2 * 100}')"
+elif command -v pamixer >/dev/null 2>&1; then
+    volume="$(pamixer --get-volume 2>/dev/null || true)"
+fi
+if [ -n "$volume" ]; then
+    segments+=("VOL ${volume}%")
+fi
+
+out=""
+for segment in "${segments[@]}"; do
+    if [ -z "$out" ]; then
+        out="$segment"
+    else
+        out="$out · $segment"
+    fi
+done
+printf '%s' "$out"

@@ -169,6 +169,11 @@ deploy_files() {
         printf '[ OK ] tmux.conf\n'
     fi
 
+    if [ -f "$ROOT/config/apps.example.tsv" ] && [ ! -f "$CONFIG_DIR/apps.tsv" ]; then
+        cp -a "$ROOT/config/apps.example.tsv" "$CONFIG_DIR/apps.tsv"
+        printf '[ OK ] apps.tsv (defaults)\n'
+    fi
+
     if [ -f "$ROOT/config/fish/conf.d/tty-btw.fish" ]; then
         local fish_dir="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d"
         mkdir -p "$fish_dir"
@@ -180,9 +185,29 @@ deploy_files() {
     fi
 
     settings_apply_preferences
+    reload_tmux
     printf '[ OK ] profile=%s keyboard=%s\n' \
         "${TTY_BTW_PROFILE:-kmscon}" \
         "${TTY_BTW_KEYBOARD_LAYOUT:-us,ru}"
+}
+
+reload_tmux() {
+    command -v tmux >/dev/null 2>&1 || return 0
+
+    local has_server=0
+    if [ -n "${TMUX:-}" ]; then
+        has_server=1
+    elif tmux list-sessions >/dev/null 2>&1; then
+        has_server=1
+    fi
+    [ "$has_server" -eq 1 ] || return 0
+
+    tmux set-environment -g TTY_BTW_ROOT "$ROOT" 2>/dev/null || true
+    tmux set-environment -g TTY_BTW_TMUX_CONF "$CONFIG_DIR/tmux.conf" 2>/dev/null || true
+    tmux set-environment -g PATH "$ROOT/bin:$HOME/.local/bin:$PATH" 2>/dev/null || true
+    if tmux source-file "$CONFIG_DIR/tmux.conf" 2>/dev/null; then
+        printf '[ OK ] reloaded the running tmux session\n'
+    fi
 }
 
 installed_root() {

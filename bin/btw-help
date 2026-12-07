@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Compact key guide for the tty-btw tiling environment.
+
+set -u
+
+cat <<'EOF'
+tty-btw — tiling TTY environment
+prefix: C-a
+
+Workspaces
+  Alt+1..9        switch to / create workspace
+  C-a w           workspace overview
+  C-a Tab         next workspace
+  C-a BTab        previous workspace
+
+Windows
+  C-a c           new window
+  C-a n / p       next / previous window
+  C-a 1..9        select window
+  C-a ,           rename window
+  C-a &           close window
+
+Panes
+  C-a | / -       split horizontally / vertically
+  C-a h j k l     move between panes
+  C-a H J K L     resize pane
+  C-a z           zoom pane
+  C-a x           close pane
+
+Apps and floating layer
+  C-a Space       launcher
+  C-a C           control center
+  C-a t           scratch shell
+  C-a ?           this guide
+  C-a r           reload tmux config
+  C-a d           detach to greeter
+
+Mouse is enabled. The status bar shows workspaces, CPU, RAM,
+battery, network and the clock.
+EOF
+if [ -t 0 ]; then
+    printf '\nPress any key to close.'
+    read -r -n 1 -s || true
+    printf '\n'
+fi

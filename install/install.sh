@@ -37,6 +37,7 @@ ROOT=""
 ASSUME_YES=0
 NO_PACKAGES=0
 NO_SYSTEM=0
+NO_RESTART="${TTY_BTW_NO_RESTART:-0}"
 NO_TUI=0
 FORCE_TUI=0
 DRY_RUN=0
@@ -58,6 +59,7 @@ tty-btw installer
   --dry-run             print the plan and change nothing
   --no-packages         do not install packages
   --no-system           do not change /etc (testing)
+  --no-restart          apply configs but do not restart kmsconvt@tty1
   --profile NAME        kmscon | vt16 | truecolor (default: kmscon)
   --keyboard LAYOUT     console layout, e.g. us,ru
   --keyboard-toggle X   alt_shift | ctrl_shift | win_space | caps_lock
@@ -81,6 +83,7 @@ while [ "$#" -gt 0 ]; do
         --dry-run) DRY_RUN=1; NO_TUI=1; shift ;;
         --no-packages) NO_PACKAGES=1; shift ;;
         --no-system) NO_SYSTEM=1; shift ;;
+        --no-restart) NO_RESTART=1; shift ;;
         --profile) PROFILE_ARG="${2:?--profile needs a value}"; shift 2 ;;
         --keyboard) KEYBOARD_LAYOUT_ARG="${2:?--keyboard needs a value}"; shift 2 ;;
         --keyboard-toggle) KEYBOARD_TOGGLE_ARG="${2:?--keyboard-toggle needs a value}"; shift 2 ;;
@@ -101,7 +104,7 @@ if [ "$(id -u)" -eq 0 ]; then
 fi
 
 export PREFIX CONFIG_DIR STATE_DIR CACHE_DIR BIN_DIR VERSIONS REPO_SLUG
-export NO_PACKAGES NO_SYSTEM
+export NO_PACKAGES NO_SYSTEM NO_RESTART TTY_BTW_NO_RESTART="$NO_RESTART"
 
 # ---------------------------------------------------------------------------
 # source discovery
@@ -257,6 +260,10 @@ else
 fi
 
 if [ "$TUI_HANDLED" = true ]; then
+    if [ "${TUI_ACTION:-exit}" = "exit" ]; then
+        printf '\nApplying the console...\n'
+        system_apply_console
+    fi
     exit 0
 fi
 
@@ -285,3 +292,4 @@ activate_snapshot
 deploy_files "$ROOT"
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$SNAPSHOT_ID"
 draw_completion_screen
+system_apply_console

@@ -1,0 +1,7 @@
+# Custom entries for the tty-btw launcher (C-a Space).
+# Format: name<TAB>command
+#
+# Examples:
+# Music	cmus
+# Logs	journalctl -xe
+# Weather	curl -s wttr.in

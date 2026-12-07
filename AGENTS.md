@@ -46,6 +46,10 @@ Roadmap:
 - Login is owned by `install/login`: kmscon runs `tty-btw-login`, which runs
   the PAM TUI and falls back to `/etc/issue` + `/bin/login`. Never log
   passwords; authenticate only through PAM.
+- The installer applies console changes with `kmsconvt@tty1` restart (unless
+  `--no-restart`) and reloads the running tmux config when inside tmux. Keep
+  the environment dependency-free apart from the packages in
+  `packages/base.txt`; workspaces are `main` + `ws2..ws9`.
 - Keep the palette pipeline dependency-free outside `python3`; do not add
   runtime Python packages.
 - The project is AGPL-3.0 because it reuses the Selion installer; keep the

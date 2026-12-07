@@ -161,7 +161,36 @@ system_configure_console() {
     system_sudo systemctl daemon-reload
     system_sudo systemctl disable getty@tty1.service 2>/dev/null || true
     system_sudo systemctl enable kmsconvt@tty1.service
-    printf '[ OK ] kmsconvt@tty1 enabled; kmscon starts on the next boot\n'
+    printf '[ OK ] kmsconvt@tty1 enabled\n'
+}
+
+system_apply_console() {
+    if [ "${NO_SYSTEM:-0}" = "1" ]; then
+        printf '[ WARN ] skipping console apply (--no-system)\n'
+        return 0
+    fi
+    if [ "${TTY_BTW_NO_RESTART:-0}" = "1" ]; then
+        printf '[ OK ] console restart skipped (--no-restart)\n'
+        return 0
+    fi
+    if ! command -v systemctl >/dev/null 2>&1; then
+        printf '[ WARN ] systemctl is missing; start kmsconvt@tty1 manually\n'
+        return 0
+    fi
+    if ! system_sudo_ready; then
+        printf '[ WARN ] sudo is unavailable; start kmsconvt@tty1 manually\n'
+        return 0
+    fi
+
+    local action="start"
+    if systemctl is-active --quiet kmsconvt@tty1.service 2>/dev/null; then
+        action="restart"
+    fi
+    printf '[ OK ] %s kmsconvt@tty1; applying kmscon and the greeter now\n' "$action"
+    if ! system_sudo systemctl --no-block "$action" kmsconvt@tty1.service; then
+        printf '[ WARN ] could not %s kmsconvt@tty1\n' "$action" >&2
+    fi
+    return 0
 }
 
 system_plan_console() {
@@ -172,6 +201,11 @@ system_plan_console() {
     printf '  console:  kmscon  font=%s %spx  layout=%s\n' "$KMS_FONT" "$KMS_FONT_SIZE" "$KMS_LAYOUT"
     printf '            greeter: %s\n' "$LOGIN_WRAPPER"
     printf '            issue:  %s\n' "$ISSUE_FILE"
+    if [ "${TTY_BTW_NO_RESTART:-0}" = "1" ]; then
+        printf '            apply:   skipped (--no-restart)\n'
+    else
+        printf '            apply:   restart kmsconvt@tty1 now\n'
+    fi
     if command -v kmscon >/dev/null 2>&1; then
         printf '            kmscon installed\n'
     else

@@ -104,12 +104,13 @@ with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
     I18N_DIR="$INSTALL_DIR/lang" \
         python3 "$INSTALL_DIR/tui.py" --context "$ctx_file" --result "$res_file" || tui_status=$?
 
-    local action="exit"
+    local action="preview"
     if [ -s "$res_file" ]; then
         action="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("action", "exit"))' "$res_file" 2>/dev/null || echo exit)"
     fi
     rm -f "$ctx_file" "$res_file"
     TUI_HANDLED=true
+    TUI_ACTION="$action"
 
     if [ "$tui_status" -ne 0 ]; then
         exit "$tui_status"
@@ -121,8 +122,6 @@ with open(os.environ["CTX_FILE"], "w", encoding="utf-8") as fh:
         else
             sudo reboot
         fi
-    fi
-    if [ "$action" = "exit" ]; then
         exit 0
     fi
 }
@@ -181,8 +180,10 @@ draw_completion_screen() {
     printf '  tty-btw is installed.\n'
     if [ "${NO_SYSTEM:-0}" = "1" ]; then
         printf '  kmscon was not configured (--no-system).\n'
+    elif [ "${TTY_BTW_NO_RESTART:-0}" = "1" ]; then
+        printf '  kmscon is configured; restart skipped (--no-restart).\n'
     else
-        printf '  kmscon is enabled for the next boot; reboot to enter the rice.\n'
+        printf '  kmscon is configured; restarting the console now.\n'
     fi
     printf '\n'
 }

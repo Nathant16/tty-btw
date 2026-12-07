@@ -35,13 +35,18 @@ usage() {
 tty-btw - TTY-first rice
 
   tty-btw                 start or attach the main tmux session
+  tty-btw workspace N     switch to workspace 1..9
   tty-btw version         print the installed version
   tty-btw doctor          check tmux, configs and shell
   tty-btw help            this help
 
 Inside tmux the prefix is C-a:
-  C-a Space   scratch shell popup
-  C-a ?       key list
+  Alt+1..9    switch workspace
+  C-a Space   launcher
+  C-a C       control center
+  C-a t       scratch shell popup
+  C-a w       workspace overview
+  C-a ?       key guide
   C-a r       reload the tty-btw tmux config
   C-a | / -   split horizontally / vertically
   C-a h j k l move between panes
@@ -83,6 +88,12 @@ doctor() {
         printf '  !!: fish is missing (install packages/base.txt)\n'
         failed=1
     fi
+    if command -v fzf >/dev/null 2>&1; then
+        printf '  ok: fzf is installed\n'
+    else
+        printf '  !!: fzf is missing (launcher and control center need it)\n'
+        failed=1
+    fi
     return "$failed"
 }
 
@@ -94,6 +105,9 @@ start() {
     }
 
     if [ -n "${TMUX:-}" ]; then
+        tmux set-environment -g TTY_BTW_ROOT "$ROOT" 2>/dev/null || true
+        tmux set-environment -g TTY_BTW_TMUX_CONF "$TMUX_CONF" 2>/dev/null || true
+        tmux set-environment -g PATH "$PATH" 2>/dev/null || true
         if tmux has-session -t "$SESSION" 2>/dev/null; then
             exec tmux switch-client -t "$SESSION"
         fi
@@ -107,6 +121,10 @@ case "${1:-}" in
     ""|start|attach) start ;;
     version|--version|-V) version ;;
     doctor) doctor ;;
+    workspace)
+        shift
+        exec "$BIN_DIR/btw-workspace" "$@"
+        ;;
     help|--help|-h) usage ;;
     tmux)
         shift

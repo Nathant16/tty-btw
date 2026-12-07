@@ -66,7 +66,16 @@ grep -qx 'palette-background=20,20,23' "$TTY_BTW_KMS_DIR/kmscon.conf"
 test -f "$TTY_BTW_LOGIN_DIR/login.py"
 test -x "$TTY_BTW_LOGIN_WRAPPER"
 
+TTY_BTW_NO_RESTART=1 system_apply_console | grep -q 'restart skipped'
+if grep -q -- '--no-block' "$SYSTEMCTL_LOG"; then
+    echo "console apply ran despite --no-restart" >&2
+    exit 1
+fi
+system_apply_console >/dev/null
+grep -q -- '--no-block restart kmsconvt@tty1.service' "$SYSTEMCTL_LOG"
+
 NO_SYSTEM=1
 system_configure_console | grep -q 'skipping /etc'
+system_apply_console | grep -q 'skipping console apply'
 
 echo "kmscon system config: ok"

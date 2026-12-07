@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# tty-btw control center: session info and power/reload actions in a popup.
+
+set -uo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw"
+TMUX_CONF="${TTY_BTW_TMUX_CONF:-$CONFIG_DIR/tmux.conf}"
+
+info() {
+    local host uptime load memory battery
+    host="$(cat /proc/sys/kernel/hostname 2>/dev/null || printf 'linux')"
+    uptime="$(uptime -p 2>/dev/null || awk '{printf "%d min\n", $1 / 60}' /proc/uptime 2>/dev/null || true)"
+    load="$(awk '{print $1, $2, $3}' /proc/loadavg 2>/dev/null || true)"
+    memory="$(awk '/^MemTotal:/{total=$2} /^MemAvailable:/{avail=$2} END{if (total) printf "%d%%", 100*(total-avail)/total}' /proc/meminfo 2>/dev/null || true)"
+    battery=""
+    local bat
+    for bat in /sys/class/power_supply/BAT*; do
+        [ -r "$bat/capacity" ] || continue
+        battery="$(cat "$bat/capacity" 2>/dev/null || true)%"
+        break
+    done
+    printf 'host: %s\n' "$host"
+    printf 'uptime: %s\n' "${uptime:-unknown}"
+    printf 'load: %s\n' "${load:-unknown}"
+    printf 'ram: %s' "${memory:-unknown}"
+    if [ -n "$battery" ]; then
+        printf ' · battery: %s' "$battery"
+    fi
+    printf '\n'
+}
+
+menu() {
+    printf 'Reload tmux config\n'
+    printf 'Launcher\n'
+    printf 'Workspace overview\n'
+    printf 'Detach to greeter\n'
+    printf 'Reboot\n'
+    printf 'Power off\n'
+}
+
+power() {
+    local action="$1"
+    if systemctl "$action" 2>/dev/null; then
+        return 0
+    fi
+    if command -v sudo >/dev/null 2>&1; then
+        exec sudo systemctl "$action"
+    fi
+    printf 'tty-btw: could not %s (systemctl unavailable)\n' "$action" >&2
+    exit 1
+}
+
+if ! command -v fzf >/dev/null 2>&1; then
+    printf 'fzf is required for the tty-btw control center\n' >&2
+    exit 1
+fi
+
+choice="$(menu | fzf \
+    --prompt='  ' \
+    --height=100% \
+    --layout=reverse \
+    --border=rounded \
+    --info=inline \
+    --header="$(info)")"
+[ -n "$choice" ] || exit 0
+
+case "$choice" in
+    "Reload tmux config")
+        tmux source-file "$TMUX_CONF" 2>/dev/null || true
+        tmux display-message "tty-btw: config reloaded" 2>/dev/null || true
+        ;;
+    "Launcher")
+        exec btw-launch
+        ;;
+    "Workspace overview")
+        exec btw-workspace menu
+        ;;
+    "Detach to greeter")
+        tmux detach-client 2>/dev/null || true
+        ;;
+    "Reboot")
+        power reboot
+        ;;
+    "Power off")
+        power poweroff
+        ;;
+esac

@@ -9,6 +9,10 @@
 kmscon (tty1, Nerd Font)
   -> tty-btw-login (PAM, TUI в стиле greetd)
      -> Rice:  tty-btw -> tmux
+        -> workspaces (сессии)
+        -> windows / panes (тайлинг)
+        -> bar (status line: рабочие столы, CPU, RAM, батарея, сеть)
+        -> popups (лаунчер, control center, scratch shell)
      -> Shell: fish
   -> fallback: /etc/issue + /bin/login
 ```
@@ -21,7 +25,9 @@ kmscon (tty1, Nerd Font)
 - `fish` — логин-шелл. При `TERM=kmscon` конфиг автоматически запускает
   `tty-btw`.
 - `tmux` — композитор: сессии = рабочие пространства, окна = приложения,
-  панели = тайлинг, popup'ы = плавающий слой.
+  панели = тайлинг, popup'ы = плавающий слой, status line = панель.
+- `bin/btw-*` — рабочие столы, статус-панель, лаунчер, control center и
+  помощь.
 - Никакого Wayland, X11 и QML.
 
 ## 2. Пути
@@ -35,6 +41,8 @@ kmscon (tty1, Nerd Font)
 | `~/.local/state/tty-btw/version` | версия, коммит, снапшот |
 | `~/.cache/tty-btw/` | кэш, лог установщика |
 | `~/.local/bin/tty-btw` | ссылка на launcher |
+| `~/.local/bin/btw-*` | ссылки на панель, лаунчер и control center |
+| `~/.config/tty-btw/apps.tsv` | пользовательские приложения лаунчера |
 | `/etc/kmscon/kmscon.conf` | конфиг kmscon |
 | `/etc/kmscon/kmscon.conf.tty-btw.bak` | бэкап старого конфига |
 | `/etc/issue` | цветной логотип-fallback для входа |
@@ -164,26 +172,57 @@ POSIX-обёртка.
 
 SSH и обычные терминалы остаются интерактивным fish без автозапуска райза.
 
-## 7. tmux
+## 7. Окружение и tmux
 
-`config/tmux/tty-btw.conf`:
+`config/tmux/tty-btw.conf` — конфиг композитора:
 
 - prefix `C-a`;
 - `base-index 1`, `renumber-windows on`;
 - fish как `default-shell`;
 - mouse, focus-events, history 50000;
 - 16-цветная ANSI-палитра;
-- статус-строка: сессия, prefix, дата и время;
-- popup scratch-shell и список клавиш;
-- splits и навигация по панелям.
+- status line: рабочие столы (`btw-workspaces`), CPU/RAM/батарея/сеть
+  (`btw-status`), часы;
+- popup'ы лаунчера, control center, scratch shell и помощи;
+- splits, resize и навигация по панелям.
+
+### Рабочие столы
+
+Рабочий стол 1 — tmux-сессия `main`, столы 2..9 — `ws2`..`ws9`.
+`bin/btw-workspace` создаёт сессию при первом переходе и переключает
+клиент. `bin/btw-workspaces` рисует маркеры `●` (активный), `○`
+(существующий) и `·` (пустой).
+
+### Панель
+
+`bin/btw-status` читает `/proc` и `/sys` без внешних зависимостей:
+CPU, RAM, батарея, сетевой интерфейс и, если есть, громкость через
+`wpctl`/`pamixer`. Панель обновляется каждые 5 секунд.
+
+### Лаунчер и control center
+
+- `C-a Space` — `bin/btw-launch`: fzf-меню приложений. Встроенные пункты
+  Shell, Files, Editor, Monitor, Fetch; свои строки добавляются в
+  `~/.config/tty-btw/apps.tsv` в формате `имя<TAB>команда`.
+- `C-a C` — `bin/btw-control`: информация о системе, reload, переход к
+  рабочим столам, detach, reboot и poweroff.
+- `C-a ?` — `bin/btw-help`.
+- `C-a t` — scratch shell в popup.
 
 | Клавиши | Действие |
 | --- | --- |
-| `C-a Space` | scratch-shell в popup |
-| `C-a ?` | список клавиш |
+| `Alt+1..9` | переключить / создать рабочий стол |
+| `C-a w` | обзор рабочих столов |
+| `C-a Tab` / `C-a BTab` | следующий / предыдущий стол |
+| `C-a Space` | лаунчер |
+| `C-a C` | control center |
+| `C-a t` | scratch-shell |
+| `C-a ?` | помощь |
 | `C-a r` | перечитать конфиг |
 | `C-a \|` / `C-a -` | split |
 | `C-a h j k l` | переключение панелей |
+| `C-a H J K L` | resize панели |
+| `C-a z` | zoom панели |
 
 ## 8. Установщик
 
@@ -197,6 +236,7 @@ SSH и обычные терминалы остаются интерактивн
 | `--dry-run` | план без изменений |
 | `--no-packages` | не ставить пакеты |
 | `--no-system` | не менять `/etc` и systemd |
+| `--no-restart` | применить конфиги, но не перезапускать `kmsconvt@tty1` |
 | `--profile NAME` | профиль палитры |
 | `--keyboard LAYOUT` | раскладка |
 | `--keyboard-toggle X` | переключатель |
@@ -218,6 +258,9 @@ SSH и обычные терминалы остаются интерактивн
 5. `snapshot` — копия репозитория в `versions/<id>`.
 6. `deploy` — `current`/`previous`, `bin/*`, tmux/fish-конфиги, settings.
 7. `finalize` — `~/.local/state/tty-btw/version`.
+8. `apply` — перезапуск `kmsconvt@tty1` (если не `--no-restart`), чтобы
+   kmscon и greeter применились сразу; tmux внутри установщика
+   перечитывает конфиг.
 
 ## 9. Версии и обновление
 
@@ -255,6 +298,10 @@ sudo systemctl enable getty@tty1
 | Путь | Роль |
 | --- | --- |
 | `bin/tty-btw` | launcher tmux-сессии |
+| `bin/btw-workspace`, `bin/btw-workspaces` | рабочие столы и их панель |
+| `bin/btw-status` | модули статус-панели |
+| `bin/btw-launch`, `bin/btw-control`, `bin/btw-help` | лаунчер, control center, помощь |
+| `config/apps.example.tsv` | пример пользовательских приложений |
 | `config/tmux/tty-btw.conf` | конфиг tmux |
 | `config/fish/conf.d/tty-btw.fish` | fish, промпт, автозапуск |
 | `config/settings.example.json` | пример настроек |
@@ -271,7 +318,7 @@ sudo systemctl enable getty@tty1
 2. ✅ kmscon, fish login shell, автозапуск райза.
 3. ✅ Минимальный payload: launcher, tmux, fish, промпт.
 4. 🧩 Палитра и темы.
-5. 🧩 Статус-бар и контроль-центр.
+5. ✅ Статус-бар, лаунчер и control center (первая версия).
 6. 🧩 Профили палитры `kmscon`/`vt16`/`truecolor`.
 
 Готово: свой экран входа вместо `/bin/login` — PAM, выбор пользователя и

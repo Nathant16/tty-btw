@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# tty-btw launcher: a fzf popup for starting apps and opening the control
+# center. Custom entries live in ~/.config/tty-btw/apps.tsv (name<TAB>command).
+
+set -uo pipefail
+
+CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw"
+APPS_FILE="$CONFIG_DIR/apps.tsv"
+
+available() {
+    local command_line="$1" first
+    [ -n "$command_line" ] || return 1
+    first="${command_line%% *}"
+    case "$first" in
+        /*) [ -x "$first" ] ;;
+        *) command -v "$first" >/dev/null 2>&1 ;;
+    esac
+}
+
+entry() {
+    local name="$1" command_line="$2"
+    if [ -n "$command_line" ] && available "$command_line"; then
+        printf '%s\t%s\n' "$name" "$command_line"
+    fi
+}
+
+menu() {
+    entry "Shell" "fish -l"
+    entry "Files" "yazi"
+    entry "Editor" "nvim"
+    entry "Monitor" "btop"
+    entry "Fetch" "fastfetch"
+    printf 'Control center\t__control\n'
+    printf 'Reload tmux\t__reload\n'
+    printf 'Detach\t__detach\n'
+
+    if [ -f "$APPS_FILE" ]; then
+        local name command_line
+        while IFS=$'\t' read -r name command_line; do
+            case "$name" in
+                ""|\#*) continue ;;
+            esac
+            entry "$name" "$command_line"
+        done < "$APPS_FILE"
+    fi
+}
+
+if ! command -v fzf >/dev/null 2>&1; then
+    printf 'fzf is required for the tty-btw launcher\n' >&2
+    exit 1
+fi
+
+choice="$(menu | fzf \
+    --delimiter='\t' \
+    --with-nth=1 \
+    --prompt='  ' \
+    --height=100% \
+    --layout=reverse \
+    --border=rounded \
+    --info=inline \
+    --header='Enter run · Esc close')"
+[ -n "$choice" ] || exit 0
+
+name="${choice%%$'\t'*}"
+command_line="${choice#*$'\t'}"
+
+case "$command_line" in
+    __control)
+        exec btw-control
+        ;;
+    __reload)
+        tmux source-file "${TTY_BTW_TMUX_CONF:-$CONFIG_DIR/tmux.conf}" 2>/dev/null || true
+        tmux display-message "tty-btw: config reloaded" 2>/dev/null || true
+        ;;
+    __detach)
+        tmux detach-client 2>/dev/null || true
+        ;;
+    *)
+        if [ -n "${TMUX:-}" ]; then
+            tmux new-window -c "$PWD" -n "$name" "exec $command_line"
+        else
+            exec sh -c "$command_line"
+        fi
+        ;;
+esac
