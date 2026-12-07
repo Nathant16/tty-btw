@@ -17,6 +17,10 @@ export TTY_BTW_KMS_CONF="$TMP/kmscon.conf"
 "$ROOT/bin/btw-status" | grep -q 'CPU'
 "$ROOT/bin/btw-status" | grep -q 'RAM'
 "$ROOT/bin/btw-status" | grep -q 'US/RU'
+printf 'RU\n' > "$TMP/layout"
+TTY_BTW_LAYOUT_FILE="$TMP/layout" "$ROOT/bin/btw-status" | grep -q 'RU'
+printf '' > "$TMP/layout"
+TTY_BTW_LAYOUT_FILE="$TMP/layout" "$ROOT/bin/btw-status" | grep -q 'US/RU'
 "$ROOT/bin/btw-help" | grep -q 'Workspaces'
 "$ROOT/bin/btw-help" | grep -q 'Ctrl+Space'
 test -z "$(TMUX= "$ROOT/bin/btw-workspaces")"

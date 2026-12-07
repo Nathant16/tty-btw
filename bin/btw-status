@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Panel status modules for the tty-btw tmux status line.
-# Fast, dependency-free: CPU, RAM, configured keyboard layout and battery.
+# Fast, dependency-free: CPU, RAM, active keyboard layout and battery.
 
 set -u
 
@@ -60,19 +60,23 @@ if [ -n "$mem_total" ] && [ -n "$mem_available" ] && [ "$mem_total" -gt 0 ]; the
 fi
 
 # --- keyboard layout --------------------------------------------------------
-# kmscon does not expose its active XKB group; show the configured layout.
-kms_conf="${TTY_BTW_KMS_CONF:-/etc/kmscon/kmscon.conf}"
-layout="$(awk -F= '/^xkb-layout=/{print $2; exit}' "$kms_conf" 2>/dev/null || true)"
+# The root tty-btw-layout watcher publishes the active XKB group. Fall back to
+# the configured pair when the watcher is not available.
+layout_file="${TTY_BTW_LAYOUT_FILE:-/run/tty-btw/layout}"
+layout="$(head -n 1 "$layout_file" 2>/dev/null | tr -d '[:space:]' | cut -c1-16)"
 if [ -z "$layout" ]; then
-    settings="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw/settings.json"
-    layout="$(awk -F'"' '/"layout"[[:space:]]*:/{print $4; exit}' "$settings" 2>/dev/null || true)"
+    kms_conf="${TTY_BTW_KMS_CONF:-/etc/kmscon/kmscon.conf}"
+    layout="$(awk -F= '/^xkb-layout=/{print $2; exit}' "$kms_conf" 2>/dev/null || true)"
+    if [ -z "$layout" ]; then
+        settings="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw/settings.json"
+        layout="$(awk -F'"' '/"layout"[[:space:]]*:/{print $4; exit}' "$settings" 2>/dev/null || true)"
+    fi
+    if [ -z "$layout" ]; then
+        layout="us,ru"
+    fi
+    layout="$(printf '%s' "$layout" | tr ',' '/' | tr '[:lower:]' '[:upper:]')"
 fi
-if [ -z "$layout" ]; then
-    layout="us,ru"
-fi
-layout="$(printf '%s' "$layout" | tr ',' '/' | tr '[:lower:]' '[:upper:]')"
 segments+=("$layout")
-
 # --- battery ----------------------------------------------------------------
 for battery in /sys/class/power_supply/BAT*; do
     [ -r "$battery/capacity" ] || continue

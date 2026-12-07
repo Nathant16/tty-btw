@@ -18,6 +18,8 @@ ISSUE_SOURCE="${TTY_BTW_ISSUE_SRC:-${SOURCE_ROOT:-.}/config/issue}"
 LOGIN_SRC_DIR="${TTY_BTW_LOGIN_SRC:-${SOURCE_ROOT:-.}/install/login}"
 LOGIN_LIB_DIR="${TTY_BTW_LOGIN_DIR:-/usr/local/lib/tty-btw}"
 LOGIN_WRAPPER="${TTY_BTW_LOGIN_WRAPPER:-/usr/local/bin/tty-btw-login}"
+LAYOUT_SRC_DIR="${TTY_BTW_LAYOUT_SRC:-${SOURCE_ROOT:-.}/install/layout}"
+LAYOUT_SERVICE="${TTY_BTW_LAYOUT_SERVICE:-/etc/systemd/system/tty-btw-layout.service}"
 
 system_sudo() {
     if [ "$(id -u)" -eq 0 ]; then
@@ -111,6 +113,10 @@ system_configure_console() {
         printf '[ FAILED ] tty-btw login files are missing: %s\n' "$LOGIN_SRC_DIR" >&2
         return 1
     fi
+    if [ ! -f "$LAYOUT_SRC_DIR/layout_notify.py" ] || [ ! -f "$LAYOUT_SRC_DIR/tty-btw-layout.service" ]; then
+        printf '[ FAILED ] tty-btw layout files are missing: %s\n' "$LAYOUT_SRC_DIR" >&2
+        return 1
+    fi
 
     mkdir -p "$KMS_CONF_DIR" 2>/dev/null || true
     if [ -f "$KMS_CONF" ] && [ ! -f "$KMS_BACKUP" ]; then
@@ -123,6 +129,8 @@ system_configure_console() {
     system_write_kmscon_conf "$tmp"
     system_sudo install -Dm644 "$LOGIN_SRC_DIR/login.py" "$LOGIN_LIB_DIR/login.py"
     system_sudo install -Dm755 "$LOGIN_SRC_DIR/tty-btw-login" "$LOGIN_WRAPPER"
+    system_sudo install -Dm644 "$LAYOUT_SRC_DIR/layout_notify.py" "$LOGIN_LIB_DIR/layout_notify.py"
+    system_sudo install -Dm644 "$LAYOUT_SRC_DIR/tty-btw-layout.service" "$LAYOUT_SERVICE"
     printf '[ OK ] installed %s\n' "$LOGIN_WRAPPER"
 
     system_sudo install -Dm644 "$tmp" "$KMS_CONF"
@@ -161,7 +169,8 @@ system_configure_console() {
     system_sudo systemctl daemon-reload
     system_sudo systemctl disable getty@tty1.service 2>/dev/null || true
     system_sudo systemctl enable kmsconvt@tty1.service
-    printf '[ OK ] kmsconvt@tty1 enabled\n'
+    system_sudo systemctl enable --now tty-btw-layout.service
+    printf '[ OK ] kmsconvt@tty1 enabled; layout watcher enabled\n'
 }
 
 system_apply_console() {
@@ -200,6 +209,7 @@ system_plan_console() {
     fi
     printf '  console:  kmscon  font=%s %spx  layout=%s\n' "$KMS_FONT" "$KMS_FONT_SIZE" "$KMS_LAYOUT"
     printf '            greeter: %s\n' "$LOGIN_WRAPPER"
+    printf '            layout:  tty-btw-layout.service\n'
     printf '            issue:  %s\n' "$ISSUE_FILE"
     if [ "${TTY_BTW_NO_RESTART:-0}" = "1" ]; then
         printf '            apply:   skipped (--no-restart)\n'

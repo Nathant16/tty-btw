@@ -45,11 +45,17 @@ Roadmap:
   defaults into it instead.
 - System changes are owned by the installer: `/etc/kmscon/kmscon.conf`
   (backup `.tty-btw.bak`), `/etc/issue` (backup `.tty-btw.bak`),
-  `/usr/local/bin/tty-btw-login`, `/usr/local/lib/tty-btw/login.py`, fish
-  login shell, `kmsconvt@tty1`, getty/greetd state.
+  `/usr/local/bin/tty-btw-login`, `/usr/local/lib/tty-btw/login.py`,
+  `/usr/local/lib/tty-btw/layout_notify.py`,
+  `/etc/systemd/system/tty-btw-layout.service`, fish login shell,
+  `kmsconvt@tty1`, getty/greetd state.
 - Login is owned by `install/login`: kmscon runs `tty-btw-login`, which runs
   the PAM TUI and falls back to `/etc/issue` + `/bin/login`. Never log
   passwords; authenticate only through PAM.
+- The active layout watcher `install/layout/layout_notify.py` reads evdev only
+  to count Alt/Shift (or the configured toggle) and writes
+  `/run/tty-btw/layout`. It must never log key contents; keep it root-only and
+  non-grabbing.
 - The installer applies console changes with `kmsconvt@tty1` restart (unless
   `--no-restart`) and reloads the running tmux config when inside tmux. Keep
   the environment dependency-free apart from the packages in

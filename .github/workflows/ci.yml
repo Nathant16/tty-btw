@@ -26,6 +26,7 @@ jobs:
           python3 -m py_compile \
             install/tui.py \
             install/login/login.py \
+            install/layout/layout_notify.py \
             install/logo_pixel.py
           sh -n install/login/tty-btw-login
       - name: package list and install flow

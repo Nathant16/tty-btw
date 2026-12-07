@@ -40,6 +40,8 @@ export TTY_BTW_ISSUE_SRC="$ROOT/config/issue"
 export TTY_BTW_LOGIN_DIR="$TMP/login-lib"
 export TTY_BTW_LOGIN_WRAPPER="$TMP/bin/tty-btw-login-test"
 export TTY_BTW_LOGIN_SRC="$ROOT/install/login"
+export TTY_BTW_LAYOUT_SERVICE="$TMP/tty-btw-layout.service"
+export TTY_BTW_LAYOUT_SRC="$ROOT/install/layout"
 export TTY_BTW_KEYBOARD_LAYOUT="us,ru"
 export TTY_BTW_KEYBOARD_TOGGLE="alt_shift"
 export TTY_BTW_SKIP_SHELL=1
@@ -81,6 +83,9 @@ grep -q '^login=.*tty-btw-login-test$' "$TTY_BTW_KMS_DIR/kmscon.conf"
 grep -qx 'palette-background=20,20,23' "$TTY_BTW_KMS_DIR/kmscon.conf"
 test -f "$TTY_BTW_LOGIN_DIR/login.py"
 test -x "$TTY_BTW_LOGIN_WRAPPER"
+test -f "$TTY_BTW_LOGIN_DIR/layout_notify.py"
+test -f "$TTY_BTW_LAYOUT_SERVICE"
+grep -q '^enable --now tty-btw-layout.service$' "$SYSTEMCTL_LOG"
 
 TTY_BTW_NO_RESTART=1 system_apply_console | grep -q 'restart skipped'
 if grep -q -- '--no-block' "$SYSTEMCTL_LOG"; then
