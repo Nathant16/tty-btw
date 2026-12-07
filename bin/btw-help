@@ -38,8 +38,8 @@ Apps and floating layer
   F1..F6          launcher, center, help, shell, workspaces, reload
   F7 / F8         split horizontal / vertical
 
-Mouse is enabled. The status bar shows workspaces, CPU, RAM,
-battery, network and the clock.
+Mouse is enabled. The panel shows workspaces on the left, the clock in
+the centre, and CPU / RAM / layout / battery on the right.
 EOF
 )"
 

@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # Panel status modules for the tty-btw tmux status line.
-# Fast, dependency-free: CPU, RAM, battery, network and (optionally) volume.
+# Fast, dependency-free: CPU, RAM, configured keyboard layout and battery.
 
 set -u
+
+compact=0
+if [ "${1:-}" = "--compact" ]; then
+    compact=1
+fi
 
 segments=()
 
@@ -29,18 +34,44 @@ if read -r _ cpu_user cpu_nice cpu_system cpu_idle_raw cpu_iowait cpu_irq cpu_so
         cpu_text=$((100 * (total_delta - idle_delta) / total_delta))
     fi
 fi
-if [ "$cpu_text" = "--" ]; then
-    segments+=("CPU --")
+if [ "$compact" -eq 1 ]; then
+    if [ "$cpu_text" = "--" ]; then
+        segments+=("C --")
+    else
+        segments+=("C ${cpu_text}%")
+    fi
 else
-    segments+=("CPU ${cpu_text}%")
+    if [ "$cpu_text" = "--" ]; then
+        segments+=("CPU --")
+    else
+        segments+=("CPU ${cpu_text}%")
+    fi
 fi
 
 # --- RAM --------------------------------------------------------------------
 mem_total="$(awk '/^MemTotal:/{print $2; exit}' /proc/meminfo 2>/dev/null || true)"
 mem_available="$(awk '/^MemAvailable:/{print $2; exit}' /proc/meminfo 2>/dev/null || true)"
 if [ -n "$mem_total" ] && [ -n "$mem_available" ] && [ "$mem_total" -gt 0 ]; then
-    segments+=("RAM $((100 * (mem_total - mem_available) / mem_total))%")
+    if [ "$compact" -eq 1 ]; then
+        segments+=("R $((100 * (mem_total - mem_available) / mem_total))%")
+    else
+        segments+=("RAM $((100 * (mem_total - mem_available) / mem_total))%")
+    fi
 fi
+
+# --- keyboard layout --------------------------------------------------------
+# kmscon does not expose its active XKB group; show the configured layout.
+kms_conf="${TTY_BTW_KMS_CONF:-/etc/kmscon/kmscon.conf}"
+layout="$(awk -F= '/^xkb-layout=/{print $2; exit}' "$kms_conf" 2>/dev/null || true)"
+if [ -z "$layout" ]; then
+    settings="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw/settings.json"
+    layout="$(awk -F'"' '/"layout"[[:space:]]*:/{print $4; exit}' "$settings" 2>/dev/null || true)"
+fi
+if [ -z "$layout" ]; then
+    layout="us,ru"
+fi
+layout="$(printf '%s' "$layout" | tr ',' '/' | tr '[:lower:]' '[:upper:]')"
+segments+=("$layout")
 
 # --- battery ----------------------------------------------------------------
 for battery in /sys/class/power_supply/BAT*; do
@@ -53,39 +84,25 @@ for battery in /sys/class/power_supply/BAT*; do
         Charging) suffix="+" ;;
         Full) suffix="" ;;
     esac
-    segments+=("BAT ${capacity}%${suffix}")
+    if [ "$compact" -eq 1 ]; then
+        segments+=("B ${capacity}%${suffix}")
+    else
+        segments+=("BAT ${capacity}%${suffix}")
+    fi
     break
 done
 
-# --- network ----------------------------------------------------------------
-iface="$(awk '$2 == "00000000" && ($4 == "0001" || $4 == "0003") { print $1; exit }' /proc/net/route 2>/dev/null || true)"
-if [ -n "$iface" ]; then
-    case "$iface" in
-        wl*) segments+=("WIFI") ;;
-        en*|eth*) segments+=("ETH") ;;
-        *) segments+=("NET") ;;
-    esac
+if [ "$compact" -eq 1 ]; then
+    separator=" "
 else
-    segments+=("NET off")
+    separator="  "
 fi
-
-# --- volume -----------------------------------------------------------------
-volume=""
-if command -v wpctl >/dev/null 2>&1; then
-    volume="$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null | awk '{printf "%d", $2 * 100}')"
-elif command -v pamixer >/dev/null 2>&1; then
-    volume="$(pamixer --get-volume 2>/dev/null || true)"
-fi
-if [ -n "$volume" ]; then
-    segments+=("VOL ${volume}%")
-fi
-
 out=""
 for segment in "${segments[@]}"; do
     if [ -z "$out" ]; then
         out="$segment"
     else
-        out="$out · $segment"
+        out="$out$separator$segment"
     fi
 done
 printf '%s' "$out"

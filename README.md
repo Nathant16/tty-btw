@@ -97,7 +97,8 @@ kmscon вместо `/bin/login`. Он умеет всё основное, чт�
 tmux — это композитор, аналог Hyprland в TTY:
 
 - **рабочие столы** — tmux-сессии: `Alt+1..9`, `C-a w` — обзор;
-- **панель** — статус-строка: рабочие столы, CPU, RAM, батарея, сеть, часы;
+- **панель** — слева рабочие столы, по центру время, справа CPU%, RAM%,
+  раскладка и батарея;
 - **лаунчер** — `C-a Space`: Shell, Files, Editor, Monitor, Fetch и ваши
   приложения из `~/.config/tty-btw/apps.tsv`;
 - **control center** — `C-a C`: информация, reload, detach, reboot/poweroff;

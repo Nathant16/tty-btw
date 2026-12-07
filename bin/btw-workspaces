@@ -4,6 +4,11 @@
 
 set -u
 
+compact=0
+if [ "${1:-}" = "--compact" ]; then
+    compact=1
+fi
+
 if [ -z "${TMUX:-}" ]; then
     exit 0
 fi
@@ -35,9 +40,17 @@ marker_for() {
     if [ "$current" = "$target" ]; then
         printf '[%s] ' "$number"
     elif has_session "$target"; then
-        printf ' %s  ' "$number"
+        if [ "$compact" -eq 1 ]; then
+            printf '%s ' "$number"
+        else
+            printf ' %s  ' "$number"
+        fi
     else
-        printf '.%s  ' "$number"
+        if [ "$compact" -eq 1 ]; then
+            printf '.%s ' "$number"
+        else
+            printf '.%s  ' "$number"
+        fi
     fi
 }
 

@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Full-width tty-btw panel:
+#   workspaces ... time ... CPU/RAM/layout/battery
+# The left and right blocks are padded so the clock lands in the middle of the
+# client, whatever its width.
+
+set -u
+
+SELF_DIR="$(cd -- "$(dirname -- "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd -P)"
+
+width="$(tmux display-message -p '#{client_width}' 2>/dev/null || true)"
+case "$width" in
+    ''|*[!0-9]*) width=80 ;;
+esac
+if [ "$width" -lt 20 ]; then
+    width=80
+fi
+
+if [ "$width" -lt 100 ]; then
+    left="$("$SELF_DIR/btw-workspaces" --compact 2>/dev/null || true)"
+else
+    left="$("$SELF_DIR/btw-workspaces" 2>/dev/null || true)"
+fi
+left="$(printf '%s' "$left" | sed 's/ *$//')"
+
+if [ "$width" -lt 72 ]; then
+    right="$("$SELF_DIR/btw-status" --compact 2>/dev/null || true)"
+else
+    right="$("$SELF_DIR/btw-status" 2>/dev/null || true)"
+fi
+
+time_text="$(date +%H:%M)"
+time_len=${#time_text}
+left_len=${#left}
+right_len=${#right}
+
+center=$(( (width - time_len) / 2 ))
+if [ "$center" -lt "$left_len" ]; then
+    gap_left=1
+else
+    gap_left=$((center - left_len))
+fi
+
+line="$left$(printf '%*s' "$gap_left" '')$time_text"
+used=${#line}
+gap_right=$((width - used - right_len))
+if [ "$gap_right" -lt 1 ]; then
+    gap_right=1
+fi
+line="$line$(printf '%*s' "$gap_right" '')$right"
+
+printf '%s' "$line"

@@ -11,7 +11,7 @@ kmscon (tty1, Nerd Font)
      -> Rice:  tty-btw -> tmux
         -> workspaces (сессии)
         -> windows / panes (тайлинг)
-        -> bar (status line: рабочие столы, CPU, RAM, батарея, сеть)
+        -> bar (рабочие столы слева, время в центре, CPU/RAM/раскладка/батарея справа)
         -> popups (лаунчер, control center, scratch shell)
      -> Shell: fish
   -> fallback: /etc/issue + /bin/login
@@ -181,8 +181,8 @@ SSH и обычные терминалы остаются интерактивн
 - fish как `default-shell`;
 - mouse, focus-events, history 50000;
 - 16-цветная ANSI-палитра;
-- status line: рабочие столы (`btw-workspaces`), CPU/RAM/батарея/сеть
-  (`btw-status`), часы;
+- status line: единый full-width бар `btw-panel` — рабочие столы слева,
+  время по центру, CPU/RAM/раскладка/батарея справа;
 - popup'ы лаунчера, control center, scratch shell и помощи;
 - splits, resize и навигация по панелям.
 
@@ -196,8 +196,15 @@ SSH и обычные терминалы остаются интерактивн
 ### Панель
 
 `bin/btw-status` читает `/proc` и `/sys` без внешних зависимостей:
-CPU, RAM, батарея, сетевой интерфейс и, если есть, громкость через
-`wpctl`/`pamixer`. Панель обновляется каждые 5 секунд.
+CPU, RAM, настроенная раскладка (`US/RU` из `/etc/kmscon/kmscon.conf`) и
+батарея. `bin/btw-panel` собирает full-width строку: рабочие столы слева,
+время ровно по центру, статистика справа. Панель обновляется каждые
+2 секунды.
+
+kmscon не публикует активную XKB-группу, поэтому показывается настроенная
+пара раскладок, а не текущая группа. Список окон с панели убран, чтобы
+время было ровно по центру; окна доступны через `C-a w`, `C-a n/p` и
+`Alt+1..9`.
 
 ### Лаунчер и control center
 
