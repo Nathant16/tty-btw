@@ -3,9 +3,10 @@
 
 set -u
 
-cat <<'EOF'
+help_text="$(cat <<'EOF'
 tty-btw — tiling TTY environment
-prefix: C-a
+prefix: C-a   (Ctrl+Space works in any layout)
+Cyrillic letters work for the same shortcuts.
 
 Workspaces
   Alt+1..9        switch to / create workspace
@@ -34,12 +35,36 @@ Apps and floating layer
   C-a ?           this guide
   C-a r           reload tmux config
   C-a d           detach to greeter
+  F1..F6          launcher, center, help, shell, workspaces, reload
+  F7 / F8         split horizontal / vertical
 
 Mouse is enabled. The status bar shows workspaces, CPU, RAM,
 battery, network and the clock.
 EOF
-if [ -t 0 ]; then
-    printf '\nPress any key to close.'
-    read -r -n 1 -s || true
-    printf '\n'
+)"
+
+line_count="$(printf '%s\n' "$help_text" | wc -l)"
+rows="$(tput lines 2>/dev/null || printf '24')"
+case "$rows" in
+    ''|*[!0-9]*) rows=24 ;;
+esac
+
+if [ "$line_count" -le "$((rows - 2))" ]; then
+    printf '%s\n' "$help_text"
+    if [ -t 0 ]; then
+        printf '\nPress any key to close.'
+        read -r -n 1 -s || true
+        printf '\n'
+    fi
+elif [ -t 1 ] && command -v less >/dev/null 2>&1; then
+    printf '%s\n' "$help_text" | less -R
+elif [ -t 1 ] && command -v more >/dev/null 2>&1; then
+    printf '%s\n' "$help_text" | more
+else
+    printf '%s\n' "$help_text"
+    if [ -t 0 ]; then
+        printf '\nPress any key to close.'
+        read -r -n 1 -s || true
+        printf '\n'
+    fi
 fi

@@ -9,7 +9,22 @@ if [ -z "${TMUX:-}" ]; then
 fi
 
 sessions="$(tmux list-sessions -F '#S' 2>/dev/null || true)"
-current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+
+current_session() {
+    local current=""
+    if [ -n "${TMUX_PANE:-}" ]; then
+        current="$(tmux display-message -p -t "$TMUX_PANE" '#S' 2>/dev/null || true)"
+    fi
+    if [ -z "$current" ]; then
+        current="$(tmux list-clients -F '#{client_session}' 2>/dev/null | head -n 1 || true)"
+    fi
+    if [ -z "$current" ]; then
+        current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+    fi
+    printf '%s' "$current"
+}
+
+current="$(current_session)"
 
 has_session() {
     printf '%s\n' "$sessions" | grep -Fxq "$1"
@@ -18,11 +33,11 @@ has_session() {
 marker_for() {
     local target="$1" number="$2"
     if [ "$current" = "$target" ]; then
-        printf '●%s ' "$number"
+        printf '[%s] ' "$number"
     elif has_session "$target"; then
-        printf '○%s ' "$number"
+        printf ' %s  ' "$number"
     else
-        printf '·%s ' "$number"
+        printf '.%s  ' "$number"
     fi
 }
 
@@ -38,5 +53,5 @@ done
 case "$current" in
     main|ws[1-9]) ;;
     "") ;;
-    *) printf '●%s ' "$current" ;;
+    *) printf '[%s] ' "$current" ;;
 esac

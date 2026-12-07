@@ -21,12 +21,18 @@ target_for() {
     esac
 }
 
-number_for() {
-    case "$1" in
-        main) printf '1' ;;
-        ws[2-9]) printf '%s' "${1#ws}" ;;
-        *) printf '%s' "$1" ;;
-    esac
+current_session() {
+    local current=""
+    if [ -n "${TMUX_PANE:-}" ]; then
+        current="$(tmux display-message -p -t "$TMUX_PANE" '#S' 2>/dev/null || true)"
+    fi
+    if [ -z "$current" ]; then
+        current="$(tmux list-clients -F '#{client_session}' 2>/dev/null | head -n 1 || true)"
+    fi
+    if [ -z "$current" ]; then
+        current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+    fi
+    printf '%s' "$current"
 }
 
 exists() {
@@ -40,6 +46,22 @@ workspaces() {
         if exists "$target"; then
             printf '%s %s\n' "$number" "$target"
         fi
+    done
+}
+
+workspace_menu() {
+    local number target marker current
+    current="$(current_session)"
+    for number in 1 2 3 4 5 6 7 8 9; do
+        target="$(target_for "$number")"
+        if [ "$current" = "$target" ]; then
+            marker="[${number}]"
+        elif exists "$target"; then
+            marker=" ${number} "
+        else
+            marker=".${number} "
+        fi
+        printf '%s %s\n' "$marker" "$target"
     done
 }
 
@@ -61,12 +83,14 @@ case "${1:-}" in
             printf 'fzf is required for the workspace menu\n' >&2
             exit 1
         fi
-        choice="$(workspaces | fzf --delimiter=' ' --with-nth=1 --prompt='workspace> ' --height=100% --layout=reverse --border=rounded)"
+        choice="$(workspace_menu | fzf --delimiter=' ' --with-nth=1,2 --prompt='workspace> ' --height=100% --layout=reverse --border=rounded || true)"
         [ -n "$choice" ] || exit 0
-        switch_to "$(printf '%s\n' "$choice" | awk '{print $2}')"
+        target="$(printf '%s\n' "$choice" | awk '{print $2}')"
+        [ -n "$target" ] || exit 0
+        switch_to "$target"
         ;;
     next|prev)
-        current="$(tmux display-message -p '#S' 2>/dev/null || true)"
+        current="$(current_session)"
         mapfile -t list < <(workspaces | awk '{print $2}')
         [ "${#list[@]}" -gt 0 ] || exit 0
         index=0

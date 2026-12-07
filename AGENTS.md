@@ -91,7 +91,9 @@ Roadmap:
   `Alt+1..9`, panel (`CPU`/`RAM`/battery/network/clock), launcher, control
   center and greeter return. The installer restarts `kmsconvt@tty1` and
   reloads a running tmux server immediately; `--no-restart` skips the
-  restart.
+  restart. Layout-safe bindings use arrows, `F1..F8`, Cyrillic aliases and
+  the alternate `Ctrl+Space` prefix; status hooks refresh the bar on
+  session changes.
 
 Useful commands:
 

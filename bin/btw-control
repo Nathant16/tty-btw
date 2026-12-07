@@ -38,9 +38,26 @@ menu() {
     printf 'Power off\n'
 }
 
+confirm_power() {
+    local action="$1" label answer
+    case "$action" in
+        reboot) label="Reboot" ;;
+        poweroff) label="Power off" ;;
+        *) return 1 ;;
+    esac
+    printf '%s? [y/N] ' "$label"
+    read -r -n 1 answer || true
+    printf '\n'
+    case "$answer" in
+        [yY]*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
 power() {
     local action="$1"
-    if systemctl "$action" 2>/dev/null; then
+    confirm_power "$action" || return 0
+    if systemctl --no-ask-password "$action" 2>/dev/null; then
         return 0
     fi
     if command -v sudo >/dev/null 2>&1; then

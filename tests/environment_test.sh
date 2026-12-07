@@ -15,7 +15,22 @@ export XDG_RUNTIME_DIR="$TMP/runtime"
 "$ROOT/bin/btw-status" | grep -q 'CPU'
 "$ROOT/bin/btw-status" | grep -q 'RAM'
 "$ROOT/bin/btw-help" | grep -q 'Workspaces'
+"$ROOT/bin/btw-help" | grep -q 'Ctrl+Space'
 test -z "$(TMUX= "$ROOT/bin/btw-workspaces")"
+
+mkdir -p "$TMP/fakebin"
+cat > "$TMP/fakebin/tmux" <<'FAKE'
+#!/bin/sh
+case "$*" in
+    *list-sessions*) printf 'main\nws2\nws3\n' ;;
+    *display-message*"-t"*"%2"*"#S"*) printf 'ws2\n' ;;
+    *list-clients*) printf 'ws2\n' ;;
+    *display-message*"#S"*) printf 'main\n' ;;
+esac
+FAKE
+chmod +x "$TMP/fakebin/tmux"
+TMUX=fake TMUX_PANE=%2 PATH="$TMP/fakebin:$PATH" "$ROOT/bin/btw-workspaces" | grep -q '\[2\]'
+TMUX=fake PATH="$TMP/fakebin:$PATH" "$ROOT/bin/btw-workspaces" | grep -q '\[2\]'
 
 set +e
 "$ROOT/bin/btw-workspace" >/dev/null 2>&1
@@ -30,9 +45,12 @@ if command -v tmux >/dev/null 2>&1; then
     PATH="$ROOT/bin:$PATH" tmux -L "$SOCKET" -f "$ROOT/config/tmux/tty-btw.conf" new-session -d -s test
     tmux -L "$SOCKET" show-options -g status-left | grep -q 'btw-workspaces'
     tmux -L "$SOCKET" show-options -g status-right | grep -q 'btw-status'
+    tmux -L "$SOCKET" show-options -g prefix2 | grep -q 'C-Space'
     tmux -L "$SOCKET" list-keys -T root | grep -q 'M-1.*btw-workspace 1'
     tmux -L "$SOCKET" list-keys -T prefix | grep -q 'btw-launch'
     tmux -L "$SOCKET" list-keys -T prefix | grep -q 'btw-control'
+    tmux -L "$SOCKET" list-keys -T prefix | grep -q 'F7'
+    tmux -L "$SOCKET" show-hooks -g | grep -q 'client-session-changed'
 fi
 
 echo "environment: ok"

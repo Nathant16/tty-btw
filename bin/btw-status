@@ -7,27 +7,28 @@ set -u
 segments=()
 
 # --- CPU --------------------------------------------------------------------
-cpu_total=0
-cpu_idle=0
-if read -r _ cpu_user cpu_nice cpu_system cpu_idle_raw cpu_iowait cpu_irq cpu_softirq cpu_steal _ < /proc/stat 2>/dev/null; then
-    cpu_idle=$((cpu_idle_raw + cpu_iowait))
-    cpu_total=$((cpu_user + cpu_nice + cpu_system + cpu_idle_raw + cpu_iowait + cpu_irq + cpu_softirq + cpu_steal))
-fi
-
-runtime_dir="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
-cpu_cache="$runtime_dir/tty-btw-cpu-$(id -u)"
 cpu_text="--"
-if [ -r "$cpu_cache" ]; then
-    read -r prev_total prev_idle < "$cpu_cache" 2>/dev/null || true
-    if [ "${prev_total:-0}" -gt 0 ] && [ "$cpu_total" -gt "${prev_total:-0}" ]; then
-        total_delta=$((cpu_total - prev_total))
-        idle_delta=$((cpu_idle - prev_idle))
-        if [ "$total_delta" -gt 0 ]; then
-            cpu_text=$((100 * (total_delta - idle_delta) / total_delta))
-        fi
+cpu_user=0
+cpu_nice=0
+cpu_system=0
+cpu_idle_raw=0
+cpu_iowait=0
+cpu_irq=0
+cpu_softirq=0
+cpu_steal=0
+if read -r _ cpu_user cpu_nice cpu_system cpu_idle_raw cpu_iowait cpu_irq cpu_softirq cpu_steal _ < /proc/stat 2>/dev/null; then
+    total_before=$((cpu_user + cpu_nice + cpu_system + cpu_idle_raw + cpu_iowait + cpu_irq + cpu_softirq + cpu_steal))
+    idle_before=$((cpu_idle_raw + cpu_iowait))
+    sleep 0.1
+    read -r _ cpu_user cpu_nice cpu_system cpu_idle_raw cpu_iowait cpu_irq cpu_softirq cpu_steal _ < /proc/stat 2>/dev/null || true
+    total_after=$((cpu_user + cpu_nice + cpu_system + cpu_idle_raw + cpu_iowait + cpu_irq + cpu_softirq + cpu_steal))
+    idle_after=$((cpu_idle_raw + cpu_iowait))
+    total_delta=$((total_after - total_before))
+    idle_delta=$((idle_after - idle_before))
+    if [ "$total_delta" -gt 0 ]; then
+        cpu_text=$((100 * (total_delta - idle_delta) / total_delta))
     fi
 fi
-printf '%s %s\n' "$cpu_total" "$cpu_idle" > "$cpu_cache" 2>/dev/null || true
 if [ "$cpu_text" = "--" ]; then
     segments+=("CPU --")
 else
