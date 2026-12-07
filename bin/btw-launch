@@ -7,6 +7,11 @@ set -uo pipefail
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/tty-btw"
 APPS_FILE="$CONFIG_DIR/apps.tsv"
 
+pane_mode=0
+if [ "${1:-}" = "--pane" ]; then
+    pane_mode=1
+fi
+
 available() {
     local command_line="$1" first
     [ -n "$command_line" ] || return 1
@@ -30,6 +35,9 @@ menu() {
     entry "Editor" "nvim"
     entry "Monitor" "btop"
     entry "Fetch" "fastfetch"
+    entry "Discord" "discordo"
+    entry "Telegram" "telegramtui"
+    entry "Web (browsh)" "browsh https://duckduckgo.com"
     printf 'Control center\t__control\n'
     printf 'Reload tmux\t__reload\n'
     printf 'Detach\t__detach\n'
@@ -77,7 +85,11 @@ case "$command_line" in
         ;;
     *)
         if [ -n "${TMUX:-}" ]; then
-            tmux new-window -c "$PWD" -n "$name" "exec $command_line"
+            if [ "$pane_mode" -eq 1 ]; then
+                tmux split-window -h -c "$PWD" "exec $command_line"
+            else
+                tmux new-window -c "$PWD" -n "$name" "exec $command_line"
+            fi
         else
             exec sh -c "$command_line"
         fi

@@ -36,6 +36,8 @@ jobs:
         run: bash tests/launcher_test.sh
       - name: tty environment
         run: bash tests/environment_test.sh
+      - name: AUR extras (dry run)
+        run: bash tests/extras_test.sh
       - name: fish config
         run: bash tests/fish_config_test.sh
       - name: tmux config

@@ -37,6 +37,7 @@ Apps and floating layer
   C-a d           detach to greeter
   F1..F6          launcher, center, help, shell, workspaces, reload
   F7 / F8         split horizontal / vertical
+  C-a F9          launcher in a new split
 
 Mouse is enabled. The panel shows workspaces on the left, the clock in
 the centre, and CPU / RAM / layout / battery on the right.

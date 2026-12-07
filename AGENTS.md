@@ -32,6 +32,10 @@ Roadmap:
 - The installer installs packages only from `packages/base.txt` via `pacman`.
   No AUR, no third-party repositories, no full `pacman -Syu`.
   `--no-packages` and `--no-system` must skip their steps completely.
+- The core stays official-pacman-only. AUR is allowed only through the explicit
+  opt-in `install/extras.sh`, which builds `discordo-git`, `browsh` and
+  `telegramtui`/`telegram-tdlib`. Never run extras by default; keep the warning
+  that Discord/Telegram are text-only and browsh is block/ASCII, not pixels.
 - Treat the target as a **bare Arch install**. The installer must converge
   packages, kmscon, fish login shell, payload and systemd state without manual
   repair.

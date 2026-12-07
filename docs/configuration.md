@@ -209,8 +209,11 @@ kmscon не публикует активную XKB-группу, поэтому
 ### Лаунчер и control center
 
 - `C-a Space` — `bin/btw-launch`: fzf-меню приложений. Встроенные пункты
-  Shell, Files, Editor, Monitor, Fetch; свои строки добавляются в
-  `~/.config/tty-btw/apps.tsv` в формате `имя<TAB>команда`.
+  Shell, Files, Editor, Monitor, Fetch, Discord, Telegram, Web (browsh);
+  свои строки добавляются в `~/.config/tty-btw/apps.tsv` в формате
+  `имя<TAB>команда`.
+- `C-a F9` — тот же лаунчер, но выбранное приложение открывается в новой
+  панели текущего окна. Так два приложения живут рядом на одном столе.
 - `C-a C` — `bin/btw-control`: информация о системе, reload, переход к
   рабочим столам, detach, reboot и poweroff.
 - `C-a ?` — `bin/btw-help`.
@@ -222,6 +225,7 @@ kmscon не публикует активную XKB-группу, поэтому
 | `C-a w` | обзор рабочих столов |
 | `C-a Tab` / `C-a BTab` | следующий / предыдущий стол |
 | `C-a Space` | лаунчер |
+| `C-a F9` | лаунчер сразу в новую панель |
 | `C-a C` | control center |
 | `C-a t` | scratch-shell |
 | `C-a ?` | помощь |
@@ -230,6 +234,11 @@ kmscon не публикует активную XKB-группу, поэтому
 | `C-a h j k l` | переключение панелей |
 | `C-a H J K L` | resize панели |
 | `C-a z` | zoom панели |
+
+Два приложения на одном рабочем столе — это две **панели**, а не два окна:
+`C-a |` (слева/справа), `C-a -` (сверху/снизу) или `C-a F9` (лаунчер сразу в
+split). Размер меняется `C-a H/J/K/L` или `C-a Ctrl+стрелка`, `C-a z`
+разворачивает панель на весь экран. Окна tmux всегда занимают весь экран.
 
 Русская раскладка: основные действия продублированы кириллицей (`C-a с` —
 new window, `C-a е` — scratch, `C-a в` — detach и т.д.). `Ctrl+Space` —
@@ -304,7 +313,26 @@ sudo systemctl enable getty@tty1
 Только `pacman`, без AUR, без полного `pacman -Syu`. `--no-packages`
 пропускает шаг.
 
-## 11. Репозиторий
+## 11. AUR extras
+
+Ядро установщика остаётся строго на official-пакетах. Discord, Telegram и
+ASCII-браузер вынесены в отдельный opt-in скрипт:
+
+```bash
+bash install/extras.sh --yes
+```
+
+Он собирает через `makepkg`:
+
+- `telegram-tdlib` → `telegramtui` — Telegram TUI в стиле lazygit;
+- `discordo-git` — Discord TUI с наиболее похожим интерфейсом;
+- `browsh` + официальный `firefox` — браузер, рисующий сайты блоками/ASCII.
+
+Ограничения: Discord и Telegram здесь только текстовые — микрофон и
+голосовые каналы в TTY невозможны; `browsh` не показывает пиксельную
+графику. Сборка TDLib занимает время и место.
+
+## 12. Репозиторий
 
 | Путь | Роль |
 | --- | --- |
@@ -313,6 +341,7 @@ sudo systemctl enable getty@tty1
 | `bin/btw-status` | модули статус-панели |
 | `bin/btw-launch`, `bin/btw-control`, `bin/btw-help` | лаунчер, control center, помощь |
 | `config/apps.example.tsv` | пример пользовательских приложений |
+| `install/extras.sh` | opt-in AUR: Discord/Telegram/browsh |
 | `config/tmux/tty-btw.conf` | конфиг tmux |
 | `config/fish/conf.d/tty-btw.fish` | fish, промпт, автозапуск |
 | `config/settings.example.json` | пример настроек |
@@ -323,7 +352,7 @@ sudo systemctl enable getty@tty1
 
 Палитра, статус-бар и `bin/btw-*` пока в плане.
 
-## 12. Дорожная карта
+## 13. Дорожная карта
 
 1. ✅ Установщик, версии, обновление/откат.
 2. ✅ kmscon, fish login shell, автозапуск райза.

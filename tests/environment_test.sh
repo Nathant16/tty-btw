@@ -68,6 +68,7 @@ if command -v tmux >/dev/null 2>&1; then
     tmux -L "$SOCKET" list-keys -T prefix | grep -q 'btw-launch'
     tmux -L "$SOCKET" list-keys -T prefix | grep -q 'btw-control'
     tmux -L "$SOCKET" list-keys -T prefix | grep -q 'F7'
+    tmux -L "$SOCKET" list-keys -T prefix | grep -q 'F9.*btw-launch --pane'
     tmux -L "$SOCKET" show-hooks -g | grep -q 'client-session-changed'
 fi
 
