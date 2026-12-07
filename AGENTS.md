@@ -92,25 +92,22 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.6.3-e7d2c91`;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.8.0-32b8a2c`;
   kmscon font size 24 (cell 11x24, terminal 174x45 on the laptop); the login
   logo is the equal-width `TTY BTW` artwork shared by the TUI and `/etc/issue`;
   `kmsconvt@tty1` enabled; custom PAM greeter `tty-btw-login` active with a
   muted palette and `no-blink`; Rice and Shell sessions, last-user,
   reboot/poweroff (fake systemctl) and kmscon respawn were tested; no greetd.
   `/etc/issue` is the fallback logo; `/etc/issue.tty-btw.bak` is kept.
-  TTY environment tested on tty1 and in an attached tmux client: workspaces
-  `Alt+1..9`, full-width panel (workspaces left, clock centred, CPU/RAM/
-  configured layout/battery right), launcher, control center and greeter
-  return. The panel shows the configured `US/RU` pair because kmscon does not
-  expose the active XKB group; window list is intentionally hidden. The installer restarts `kmsconvt@tty1` and
-  reloads a running tmux server immediately; `--no-restart` skips the
-  restart. Layout-safe bindings use arrows, `F1..F8`, Cyrillic aliases and
-  the alternate `Ctrl+Space` prefix; status hooks refresh the bar on
-  session changes. Bug-fix pass: workspace detection uses the active pane,
-  status refreshes on session changes, ASCII workspace markers, workspace
-  menu includes empty desks, help pages by terminal size, CPU sampled
-  locally, power actions confirm, and a layout-safe key set.
+  TTY environment tested: workspaces `Alt+1..9`, full-width panel with
+  workspaces left, clock centred, and CPU/RAM/active layout/battery right;
+  window list hidden. `tty-btw-layout.service` tracks the active XKB group and
+  was tested `US -> RU -> US` and across a kmscon restart. Launcher/control
+  center, power confirmation, `C-a F9` pane launcher, arrows, `F1..F9`,
+  Cyrillic aliases and the alternate `Ctrl+Space` prefix were tested.
+  Opt-in AUR extras are installed and launch: `discordo` (text only),
+  `telegramtui` (text only) and `browsh` (ASCII/block browser, tested on a real
+  page); no microphone/voice in TTY.
 
 Useful commands:
 
