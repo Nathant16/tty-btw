@@ -65,6 +65,16 @@ workspace_menu() {
     done
 }
 
+refresh_panel() {
+    local client
+    client="$(tmux display-message -p '#{client_name}' 2>/dev/null || true)"
+    if [ -n "$client" ]; then
+        tmux refresh-client -S -t "$client" 2>/dev/null || true
+    else
+        tmux refresh-client -S 2>/dev/null || true
+    fi
+}
+
 switch_to() {
     local target="$1"
     if ! exists "$target"; then
@@ -72,6 +82,7 @@ switch_to() {
     fi
     if [ -n "${TMUX:-}" ]; then
         tmux switch-client -t "$target"
+        refresh_panel
     else
         exec tmux attach -t "$target"
     fi

@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import glob
 import os
+import pwd
 import re
 import selectors
 import struct
+import subprocess
 import sys
 import time
 
@@ -85,6 +87,45 @@ def write_layout(name: str) -> None:
         log(f"cannot write {OUT_FILE}: {exc}")
 
 
+def refresh_tmux_status() -> None:
+    """Ask every user tmux client to redraw its status line at once."""
+    try:
+        entries = list(os.scandir("/run/user"))
+    except OSError:
+        return
+    for entry in entries:
+        if not entry.name.isdigit():
+            continue
+        try:
+            user = pwd.getpwuid(int(entry.name)).pw_name
+        except KeyError:
+            continue
+        try:
+            clients = subprocess.run(
+                ["runuser", "-u", user, "--", "tmux", "list-clients", "-F", "#{client_name}"],
+                capture_output=True,
+                text=True,
+                timeout=2,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if clients.returncode != 0:
+            continue
+        for client in clients.stdout.splitlines():
+            if not client:
+                continue
+            try:
+                subprocess.run(
+                    ["runuser", "-u", user, "--", "tmux", "refresh-client", "-S", "-t", client],
+                    capture_output=True,
+                    timeout=2,
+                    check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+
+
 class LayoutWatcher:
     def __init__(self) -> None:
         self.names, self.toggle = read_config()
@@ -96,14 +137,16 @@ class LayoutWatcher:
         self.buffers: dict[int, bytes] = {}
         self.last_scan = 0.0
 
-    def write(self) -> None:
+    def write(self, refresh: bool = False) -> None:
         write_layout(self.names[self.index % len(self.names)])
+        if refresh:
+            refresh_tmux_status()
 
     def advance(self) -> None:
         if len(self.names) < 2:
             return
         self.index = (self.index + 1) % len(self.names)
-        self.write()
+        self.write(refresh=True)
 
     def is_down(self, group: set[int]) -> bool:
         return bool(self.pressed & group)
