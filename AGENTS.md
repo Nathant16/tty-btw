@@ -82,14 +82,16 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.5.1-1b2865e`;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.6.0-060a487`;
   `kmsconvt@tty1` enabled; custom PAM greeter `tty-btw-login` active with a
   muted palette and `no-blink`; Rice and Shell sessions, last-user,
   reboot/poweroff (fake systemctl) and kmscon respawn were tested; no greetd.
   `/etc/issue` is the fallback logo; `/etc/issue.tty-btw.bak` is kept.
   TTY environment tested on tty1 and in an attached tmux client: workspaces
-  `Alt+1..9`, panel (`CPU`/`RAM`/battery/network/clock), launcher, control
-  center and greeter return. The installer restarts `kmsconvt@tty1` and
+  `Alt+1..9`, full-width panel (workspaces left, clock centred, CPU/RAM/
+  configured layout/battery right), launcher, control center and greeter
+  return. The panel shows the configured `US/RU` pair because kmscon does not
+  expose the active XKB group; window list is intentionally hidden. The installer restarts `kmsconvt@tty1` and
   reloads a running tmux server immediately; `--no-restart` skips the
   restart. Layout-safe bindings use arrows, `F1..F8`, Cyrillic aliases and
   the alternate `Ctrl+Space` prefix; status hooks refresh the bar on
