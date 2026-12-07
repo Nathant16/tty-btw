@@ -170,6 +170,8 @@ system_configure_console() {
     system_sudo systemctl disable getty@tty1.service 2>/dev/null || true
     system_sudo systemctl enable kmsconvt@tty1.service
     system_sudo systemctl enable --now tty-btw-layout.service
+    # Pick up an updated watcher script on reinstall; no-op on fresh installs.
+    system_sudo systemctl try-restart tty-btw-layout.service
     printf '[ OK ] kmsconvt@tty1 enabled; layout watcher enabled\n'
 }
 

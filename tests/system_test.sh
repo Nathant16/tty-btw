@@ -86,6 +86,7 @@ test -x "$TTY_BTW_LOGIN_WRAPPER"
 test -f "$TTY_BTW_LOGIN_DIR/layout_notify.py"
 test -f "$TTY_BTW_LAYOUT_SERVICE"
 grep -q '^enable --now tty-btw-layout.service$' "$SYSTEMCTL_LOG"
+grep -q '^try-restart tty-btw-layout.service$' "$SYSTEMCTL_LOG"
 
 TTY_BTW_NO_RESTART=1 system_apply_console | grep -q 'restart skipped'
 if grep -q -- '--no-block' "$SYSTEMCTL_LOG"; then
