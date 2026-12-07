@@ -82,7 +82,7 @@ Roadmap:
   ```
 
 - Current tested state: Arch reinstalled; kmscon `10.1.0` active on tty1;
-  `getty@tty1` inactive; fish login shell; tty-btw `0.5.0-5b145cd`;
+  `getty@tty1` inactive; fish login shell; tty-btw `0.5.1-1b2865e`;
   `kmsconvt@tty1` enabled; custom PAM greeter `tty-btw-login` active with a
   muted palette and `no-blink`; Rice and Shell sessions, last-user,
   reboot/poweroff (fake systemctl) and kmscon respawn were tested; no greetd.
@@ -93,7 +93,10 @@ Roadmap:
   reloads a running tmux server immediately; `--no-restart` skips the
   restart. Layout-safe bindings use arrows, `F1..F8`, Cyrillic aliases and
   the alternate `Ctrl+Space` prefix; status hooks refresh the bar on
-  session changes.
+  session changes. Bug-fix pass: workspace detection uses the active pane,
+  status refreshes on session changes, ASCII workspace markers, workspace
+  menu includes empty desks, help pages by terminal size, CPU sampled
+  locally, power actions confirm, and a layout-safe key set.
 
 Useful commands:
 
